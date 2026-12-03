@@ -39,7 +39,7 @@ pip install -q -r requirements.txt
 
 # --- 1. Compile the backend with PyInstaller ──────────────────────────────────
 info "Installing PyInstaller..."
-pip install -q pyinstaller
+pip install -q pyinstaller==6.22.0
 
 info "Compiling the Python backend -> backend/dist/server..."
 pyinstaller backend/main.py \

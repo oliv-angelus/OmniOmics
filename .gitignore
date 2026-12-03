@@ -16,8 +16,10 @@ free.csv
 Currículo Lattes.pdf
 *.lattes.pdf
 
-# Pacotes gerados pelo build -- vão para a Release, não para o repositório
+# Build output (dist/, backend/dist/). The .deb is attached to each GitHub
+# Release, never committed.
 dist/
+*.deb
 
 # Working notes -- kept locally. A summarised, English dev-notes will
 # replace them in the repository.
@@ -32,6 +34,7 @@ backups/
 # Local editor/tool config -- machine-specific, not project source
 .vscode/
 .claude/
+*.iml
 
 # LibreOffice lock file, left behind by headless docx->pdf conversion
 paper/.~lock.*#

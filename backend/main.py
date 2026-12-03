@@ -215,7 +215,7 @@ def _python_deps_runner(payload):
         rc = await install_jobs.run_proc(
             job, ["python3", "-m", "pip", "install", "--upgrade", *pkgs], clean=clean_output)
         if rc != 0:
-            raise RuntimeError("pip install failed. Try: pip install -r backend/requirements.txt")
+            raise RuntimeError("pip install failed. Try: pip install -r requirements.txt")
     return run
 
 

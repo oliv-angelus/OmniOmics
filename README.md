@@ -219,7 +219,8 @@ listed in [`docs/INSTALL.md`](docs/INSTALL.md#running-from-source--for-developme
 2. **Hub** — pick a pipeline.
 3. **Launch** — point at your reads, choose the tools and parameters, start.
 4. **Monitor** — watch the log; stop it if needed.
-5. **Results** — browse the output tree.
+5. **Results** — browse the output tree and the run report (a drafted Methods
+   paragraph listing the tools that ran, with their versions and citations).
 6. **Plots** — pick the finished run, choose a metadata table, and work through
    the analyses.
 
