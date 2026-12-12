@@ -44,15 +44,24 @@
     "input_dirs": [
       {
         "key": "short_reads_dir",
-        "label": "Pasta de reads curtas"
+        "label": {
+          "en": "Short-read folder",
+          "pt": "Pasta de reads curtas"
+        }
       },
       {
         "key": "long_reads_dir",
-        "label": "Pasta de reads longas"
+        "label": {
+          "en": "Long-read folder",
+          "pt": "Pasta de reads longas"
+        }
       },
       {
         "key": "reference_dir",
-        "label": "Pasta de genomas de referência (opcional)"
+        "label": {
+          "en": "Reference genome folder (optional)",
+          "pt": "Pasta de genomas de referência (opcional)"
+        }
       }
     ],
     "assembler_for_read_type": {

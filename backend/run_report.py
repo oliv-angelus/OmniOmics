@@ -12,6 +12,7 @@ Always written in English regardless of the app's UI language, since that's
 what a manuscript Methods section needs almost universally.
 """
 import datetime
+import json
 import os
 import time
 
@@ -116,6 +117,50 @@ def _ran_on_this_input(tool: dict, config: dict) -> bool:
     return True
 
 
+EVENT_LOG = os.path.join("logs", "omniomics_events.jsonl")
+
+STATUS_LABEL = {"ran": "ran", "not_run": "not run", "not_recorded": "not recorded"}
+
+
+def _rules_run(output_dir: str | None) -> set | None:
+    """Rules with at least one job that started *and* finished in this run.
+
+    Read from the run's own event log (written by main._emit next to the
+    results), not from the configuration: a rule that is active in the
+    config may still not run, because its outputs were already up to date in
+    this output folder from an earlier run, or because --omit-from cut it out
+    of the DAG. Only the event log knows which jobs this run executed.
+    Returns None when there is no event log (runs started outside the app),
+    so the caller can say the execution was not recorded instead of guessing.
+    """
+    if not output_dir:
+        return None
+    path = os.path.join(output_dir, EVENT_LOG)
+    if not os.path.isfile(path):
+        return None
+    started: dict = {}
+    finished: set = set()
+    try:
+        with open(path) as f:
+            for line in f:
+                try:
+                    ev = json.loads(line)
+                except ValueError:
+                    continue
+                kind = ev.get("type")
+                if kind == "job_start" and ev.get("rule"):
+                    started[ev.get("jobid")] = ev["rule"]
+                elif kind == "job_done":
+                    finished.add(ev.get("jobid"))
+    except OSError:
+        return None
+    return {rule for jobid, rule in started.items() if jobid in finished}
+
+
+def _tool_rules(tool: dict) -> set:
+    return set(tool.get("rule_names") or []) | set(tool.get("version_rules") or [])
+
+
 def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
     """Everything the report says, as data.
 
@@ -138,17 +183,30 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
 
     active_tools = [t for t in config.get("active_tools", []) if t in tools
                     and _ran_on_this_input(tools[t], config)]
+
+    # Which of those actually executed in this run. With an event log, the
+    # Methods sentence names only tools that ran; applicable tools whose
+    # results were already in the folder (or that --omit-from excluded) are
+    # listed apart, so a reused or skipped step is never described as run.
+    rules_run = _rules_run(run.get("output_dir"))
+    if rules_run is None:
+        status = {tid: "not_recorded" for tid in active_tools}
+    else:
+        status = {tid: ("ran" if _tool_rules(tools[tid]) & rules_run else "not_run")
+                  for tid in active_tools}
+    ran_tools = [t for t in active_tools if status[t] != "not_run"]
+    not_run_tools = [t for t in active_tools if status[t] == "not_run"]
     params = config.get("params", {})
     databases_block = config.get("databases", {})
 
     by_category: dict[str, list[str]] = {}
-    for tid in active_tools:
+    for tid in ran_tools:
         cat = tools[tid].get("category", "Other")
         by_category.setdefault(cat, []).append(tid)
 
     # ---- Methods paragraph (draft) --------------------------------------
     methods_paragraphs = []
-    detail_rows = []  # (tool name, version, category, parameters)
+    detail_rows = []  # (tool name, version, category, parameters, status)
     # Citations for every active tool that has one, deduped and in the same
     # category/tool order as detail_rows -- e.g. jgi_summarize and metabat2
     # cite the same MetaBAT2 paper, and would otherwise show up twice.
@@ -169,15 +227,31 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
             if flags:
                 phrase += f" ({flags})"
             phrases.append(phrase)
-            detail_rows.append((name, version or "-", cat, flags or "-"))
+            detail_rows.append((name, version or "-", cat, flags or "-", status[tid]))
             refs.add_all(tool.get("citation", []))
         # Lowercase mid-sentence, but keep acronyms ("QC", "MAG", "rRNA").
         cat_text = " ".join(w if any(c.isupper() for c in w[1:]) or w.isupper() else w.lower()
                             for w in cat.split())
         methods_paragraphs.append(f"For {cat_text}, we used {_join_natural(phrases)}.")
 
-    if not active_tools:
-        methods_paragraphs.append("No tools were active for this run.")
+    if not_run_tools:
+        names = [tools[t].get("name", t) for t in not_run_tools]
+        methods_paragraphs.append(
+            f"Not executed in this run: {_join_natural(names)}. Their outputs were already "
+            "present in this output folder from an earlier run, or the steps were excluded "
+            "(--omit-from) or not reached; earlier results are not described above.")
+        for tid in not_run_tools:
+            tool = tools[tid]
+            env_paths = tool_versions.tool_env_files(pid, tid, tool.get("version_rules") or tool.get("rule_names", []))
+            version = tool_versions.primary_version(tid, env_paths)
+            detail_rows.append((tool.get("name", tid), version or "-", tool.get("category", "Other"),
+                                _flags_string(params.get(tid)) or "-", "not_run"))
+    if rules_run is None and active_tools:
+        methods_paragraphs.append(
+            "This run has no execution log, so the tools above are those configured for its "
+            "input, not a record of the steps that executed.")
+    if not ran_tools:
+        methods_paragraphs.append("No tools ran in this run.")
 
     # ---- Reference databases -----------------------------------------------
     # A database is only listed if its key plausibly belongs to one of *this
@@ -214,6 +288,8 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
             for opt in info.get("download_options", []):
                 if opt["id"] == option_id:
                     option_label = opt.get("label")
+                    if isinstance(option_label, dict):  # bilingual manifest label
+                        option_label = option_label.get("en") or next(iter(option_label.values()), None)
                     break
 
         version_known = option_id is not None
@@ -240,8 +316,8 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
         "config_path": config_path,
         "methods": methods_paragraphs,
         "tools": [
-            {"name": name, "version": version, "category": category, "parameters": flags}
-            for name, version, category, flags in detail_rows
+            {"name": name, "version": version, "category": category, "parameters": flags, "status": st}
+            for name, version, category, flags, st in detail_rows
         ],
         "references": [
             {"n": i, "text": ref["text"], "doi": ref.get("doi")}
@@ -271,7 +347,8 @@ def generate_report(pid: str, run: dict, config_path: str) -> str:
     manifest_name = data["pipeline"]
     r = data["run"]
     methods_paragraphs = data["methods"]
-    detail_rows = [(t["name"], t["version"], t["category"], t["parameters"]) for t in data["tools"]]
+    detail_rows = [(t["name"], t["version"], t["category"], STATUS_LABEL.get(t.get("status"), "-"), t["parameters"])
+                   for t in data["tools"]]
     reference_entries = data["references"]
     db_rows = [
         (d["name"], d["path"], d["fingerprint"], d["version"], d["version_known"], d["citations"])
@@ -317,11 +394,13 @@ def generate_report(pid: str, run: dict, config_path: str) -> str:
         name_w = max([len(r[0]) for r in detail_rows] + [len("Tool")]) + 2
         ver_w = max([len(r[1]) for r in detail_rows] + [len("Version")]) + 2
         cat_w = max([len(r[2]) for r in detail_rows] + [len("Category")]) + 2
-        header = f"{'Tool'.ljust(name_w)}{'Version'.ljust(ver_w)}{'Category'.ljust(cat_w)}Parameters"
+        st_w = max([len(r[3]) for r in detail_rows] + [len("In this run")]) + 2
+        header = (f"{'Tool'.ljust(name_w)}{'Version'.ljust(ver_w)}{'Category'.ljust(cat_w)}"
+                  f"{'In this run'.ljust(st_w)}Parameters")
         lines.append(header)
         lines.append("-" * len(header))
-        for name, version, cat, flags in detail_rows:
-            lines.append(f"{name.ljust(name_w)}{version.ljust(ver_w)}{cat.ljust(cat_w)}{flags}")
+        for name, version, cat, st, flags in detail_rows:
+            lines.append(f"{name.ljust(name_w)}{version.ljust(ver_w)}{cat.ljust(cat_w)}{st.ljust(st_w)}{flags}")
     else:
         lines.append("(no active tools)")
     lines.append("")

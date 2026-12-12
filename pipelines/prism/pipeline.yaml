@@ -32,11 +32,17 @@
     "input_dirs": [
       {
         "key": "short_reads_dir",
-        "label": "Pasta de reads curtas (amplicon, pareadas)"
+        "label": {
+          "en": "Short-read folder (amplicon, paired)",
+          "pt": "Pasta de reads curtas (amplicon, pareadas)"
+        }
       },
       {
         "key": "long_reads_dir",
-        "label": "Pasta de reads longas (amplicon)"
+        "label": {
+          "en": "Long-read folder (amplicon)",
+          "pt": "Pasta de reads longas (amplicon)"
+        }
       }
     ]
   },
@@ -841,7 +847,7 @@
       "config_key": "midori2_coi"
     },
     "mitofish_12s": {
-      "name": "MitoFish (12S, específico de peixes, via Mitohelper)",
+      "name": "MitoFish (12S, fish-specific, via Mitohelper)",
       "description": {
         "en": "Curated fish mitogenome database purpose-built as the reference companion to the MiFish 12S primers -- the standard fish eDNA metabarcoding reference pair (Miya et al. 2015 / Iwasaki et al. 2013). Downloaded here via Mitohelper (Lim & Thompson 2021), a maintained tool that re-publishes MitoFish as monthly-dated, single-file TSV releases on Zenodo (stable DOI, real direct download) -- MitoFish's own download page is a JS-driven app with no stable direct-file link. A broader alternative was tested and rejected: a generic universal-12S-primer in-silico-PCR database (not fish-curated) came back only ~2% real fish, overwhelmingly non-target noise -- not usable as a fish-specific reference. Sequence and taxonomy are already joined in Mitohelper's TSV (Accession/Superkingdom/Phylum/Class/Order/Family/Genus/Species/Sequence columns, confirmed against a real downloaded fragment), converted to DADA2-formatted lineage headers by convert_mitofish_headers.py (no separate join step needed, unlike GROND above)",
         "pt": "Banco curado de mitogenomas de peixe, feito sob medida como referência companheira dos primers 12S do MiFish -- o par padrão de referência para metabarcoding de eDNA de peixe (Miya et al. 2015 / Iwasaki et al. 2013). Baixado aqui via Mitohelper (Lim & Thompson 2021), uma ferramenta mantida que republica o MitoFish em releases mensais datadas, TSV de arquivo único, no Zenodo (DOI estável, download direto real) -- a própria página de download do MitoFish é uma aplicação JS sem link de arquivo direto estável. Uma alternativa mais ampla foi testada e descartada: um banco genérico de PCR in-silico com primer universal de 12S (não curado pra peixe) trouxe só ~2% de peixe de verdade, ruído esmagador fora do alvo -- não serve como referência específica de peixe. Sequência e taxonomia já vêm juntas no TSV do Mitohelper (colunas Accession/Superkingdom/Phylum/Class/Order/Family/Genus/Species/Sequence, confirmado contra um trecho real baixado), convertidas para cabeçalhos de linhagem formatados DADA2 pelo convert_mitofish_headers.py (sem etapa de join separada, diferente do GROND acima)"
@@ -911,7 +917,10 @@
       "download_options": [
         {
           "id": "grond_gtdb207_nr",
-          "label": "GROND GTDB r207, não redundante (~143 MB) ★ Recomendado",
+          "label": {
+            "en": "GROND GTDB r207, non-redundant (~143 MB) ★ Recommended",
+            "pt": "GROND GTDB r207, não redundante (~143 MB) ★ Recomendado"
+          },
           "size_gb": 0.14,
           "description": {
             "en": "Non-redundant representative operon set + its matching GTDB r207 taxonomy -- the nr/Rep pairing (not the larger redundant 'full' set), same non-redundant-by-default choice already made for SILVA NR99",

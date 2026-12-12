@@ -125,9 +125,17 @@ def read_gunc_all(results_dir, samples):
     return out
 
 
-def read_gtdbtk(results_dir):
+def read_gtdbtk(d):
+    """Lê o resumo do GTDB-Tk da pasta passada explicitamente pela regra.
+
+    Nunca procura a pasta por conta própria: na validação de novembro o
+    catálogo foi montado com um resumo deixado por uma tentativa anterior,
+    porque o script lia o que houvesse em results/08_MAG_TAXONOMY/gtdbtk
+    mesmo quando o GTDB-Tk desta execução ainda não tinha terminado. Sem
+    --gtdbtk-dir (GTDB-Tk inativo nesta execução) não há taxonomia."""
     out = {}
-    d = os.path.join(results_dir, "08_MAG_TAXONOMY", "gtdbtk")
+    if not d:
+        return out
     for fname in ("gtdbtk.bac120.summary.tsv", "gtdbtk.ar53.summary.tsv"):
         f = os.path.join(d, fname)
         if not os.path.isfile(f):
@@ -211,6 +219,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results-dir", required=True, help="pasta results/ do run")
     ap.add_argument("--out", required=True, help="TSV de saída")
+    ap.add_argument("--gtdbtk-dir", default=None,
+                    help="saída do GTDB-Tk desta execução; omitido quando o GTDB-Tk "
+                         "não está ativo (colunas de taxonomia = not_run)")
     args = ap.parse_args()
 
     mags = discover_final_mags(args.results_dir)
@@ -221,7 +232,8 @@ def main():
     samples = discover_samples(args.results_dir)
     checkm2 = read_checkm2_all(args.results_dir, samples)
     gunc = read_gunc_all(args.results_dir, samples)
-    gtdbtk = read_gtdbtk(args.results_dir)
+    gtdbtk = read_gtdbtk(args.gtdbtk_dir)
+    tax_missing = "NA" if args.gtdbtk_dir else "not_run"
     rrna = read_barrnap(args.results_dir, mags)
     trna = read_trnascan(args.results_dir, mags)
 
@@ -260,12 +272,12 @@ def main():
             "gunc_pass": gu.get("gunc_pass", "NA"),
             "gunc_css": gu.get("gunc_css", "NA"),
             "gunc_contamination_portion": gu.get("gunc_contamination_portion", "NA"),
-            "gtdbtk_classification": tk.get("gtdbtk_classification", "NA"),
-            "gtdbtk_fastani_ani": tk.get("gtdbtk_fastani_ani", "NA"),
-            "gtdbtk_red_value": tk.get("gtdbtk_red_value", "NA"),
+            "gtdbtk_classification": tk.get("gtdbtk_classification", tax_missing),
+            "gtdbtk_fastani_ani": tk.get("gtdbtk_fastani_ani", tax_missing),
+            "gtdbtk_red_value": tk.get("gtdbtk_red_value", tax_missing),
         }
         for rank in RANKS:
-            linha[f"gtdbtk_{rank}"] = tk.get(f"gtdbtk_{rank}", "NA")
+            linha[f"gtdbtk_{rank}"] = tk.get(f"gtdbtk_{rank}", tax_missing)
         linhas.append(linha)
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

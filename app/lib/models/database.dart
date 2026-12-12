@@ -27,7 +27,7 @@ class DownloadOption {
 
   factory DownloadOption.fromJson(Map<String, dynamic> json, [String lang = 'en']) => DownloadOption(
         id: json['id'] as String,
-        label: json['label'] as String,
+        label: localizedManifestText(json['label'], lang),
         description: localizedManifestText(json['description'], lang),
         url: json['url'] as String?,
         vibrantSetup: json['vibrant_setup'] as bool? ?? false,

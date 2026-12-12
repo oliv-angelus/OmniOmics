@@ -26,11 +26,17 @@
     "input_dirs": [
       {
         "key": "short_reads_dir",
-        "label": "Pasta de reads curtas (RNA)"
+        "label": {
+          "en": "Short-read folder (RNA)",
+          "pt": "Pasta de reads curtas (RNA)"
+        }
       },
       {
         "key": "reference_genome",
-        "label": "Genoma de referência (FASTA)",
+        "label": {
+          "en": "Reference genome (FASTA)",
+          "pt": "Genoma de referência (FASTA)"
+        },
         "kind": "file",
         "config_key": "reference_genome"
       }

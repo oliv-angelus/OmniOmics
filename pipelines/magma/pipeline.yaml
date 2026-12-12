@@ -40,11 +40,17 @@
     "input_dirs": [
       {
         "key": "short_reads_dir",
-        "label": "Pasta de reads curtas"
+        "label": {
+          "en": "Short-read folder",
+          "pt": "Pasta de reads curtas"
+        }
       },
       {
         "key": "long_reads_dir",
-        "label": "Pasta de reads longas"
+        "label": {
+          "en": "Long-read folder",
+          "pt": "Pasta de reads longas"
+        }
       }
     ],
     "assembler_for_read_type": {

@@ -21,7 +21,7 @@ suppressMessages({
   library(jsonlite)
 })
 
-args <- parse_cli_args(defaults = list(alpha = "0.01", min_lfc = "7"))
+args <- parse_cli_args(defaults = list(alpha = "0.01", min_lfc = "1"))
 
 if (is.null(args$group_var) || args$group_var == "") stop("--group_var is required")
 if (is.null(args$reference_group) || args$reference_group == "") stop("--reference_group is required")
@@ -80,9 +80,17 @@ if (any(level_counts < 2)) {
   ))
 }
 
-otu_table(ps_deseq) <- otu_table(ps_deseq) + 1  # DESeq2 needs no exact zeros
 formula_deseq <- as.formula(paste("~", group_var))
 diagdds <- phyloseq_to_deseq2(ps_deseq, formula_deseq)
+# Size factors for sparse counts. DESeq2's default median-of-ratios needs a
+# taxon present in every sample, which amplicon tables rarely have; the
+# script used to add 1 to every count to get around that, which changes the
+# data (a pseudocount inflates fold changes of low-count taxa and is not what
+# DESeq2 models). type = "poscounts" is DESeq2's own estimator for this case
+# (geometric mean over positive counts; DESeq2 ?estimateSizeFactors, and the
+# phyloseq/DESeq2 microbiome workflow), so the counts go in unchanged.
+# DESeq() keeps size factors that are already set.
+diagdds <- estimateSizeFactors(diagdds, type = "poscounts")
 
 log_line("[differential_abundance_deseq2] running DESeq2 for %s (reference: %s)...", group_var, reference_group)
 # Real, edge case: DESeq2's default fitType="parametric" needs
@@ -107,7 +115,7 @@ diagdds <- tryCatch(
   error = function(e) {
     log_line("[differential_abundance_deseq2] parametric dispersion fit failed (%s) -- falling back to gene-wise dispersion estimates (DESeq2's own documented workaround: skip the curve fit entirely rather than try a different curve shape).",
              conditionMessage(e))
-    dds <- estimateSizeFactors(diagdds)
+    dds <- diagdds  # size factors (poscounts) already set above
     dds <- estimateDispersionsGeneEst(dds)
     dispersions(dds) <- mcols(dds)$dispGeneEst
     nbinomWaldTest(dds, quiet = TRUE)
@@ -134,7 +142,9 @@ if (!(coef_name %in% available_coefs)) {
                test_group, reference_group, paste(available_levels, collapse = ", ")))
 }
 nivel_teste <- test_group
-results_deseq <- results(diagdds, name = coef_name, cooksCutoff = FALSE)
+# Cook's distance filtering left at DESeq2's default: a taxon driven by one
+# extreme sample gets padj = NA instead of being reported as a biomarker.
+results_deseq <- results(diagdds, name = coef_name)
 log_line("[differential_abundance_deseq2] comparison: %s vs %s", nivel_teste, reference_group)
 
 tax_table_df <- as.data.frame(tax_table(ps_deseq))

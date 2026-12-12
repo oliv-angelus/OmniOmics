@@ -35,15 +35,24 @@
     "input_dirs": [
       {
         "key": "short_reads_dir",
-        "label": "Pasta de reads curtas (RNA)"
+        "label": {
+          "en": "Short-read folder (RNA)",
+          "pt": "Pasta de reads curtas (RNA)"
+        }
       },
       {
         "key": "long_reads_dir",
-        "label": "Pasta de reads longas (RNA)"
+        "label": {
+          "en": "Long-read folder (RNA)",
+          "pt": "Pasta de reads longas (RNA)"
+        }
       },
       {
         "key": "magma_run_dir",
-        "label": "Run pareado do MAGMA (opcional)",
+        "label": {
+          "en": "Paired MAGMA run (optional)",
+          "pt": "Run pareado do MAGMA (opcional)"
+        },
         "toggle": true,
         "config_key": "magma_run"
       }

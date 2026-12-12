@@ -84,7 +84,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       InstallRow(
                         title: ref.t('snakemake_label'),
                         subtitle: s['snakemake']?['installed'] == true
-                            ? '${ref.t('installed_at')} (${s['snakemake']['version']})': ref.t('not_installed'),
+                            ? '${ref.t('installed_version')} (${s['snakemake']['version']})': ref.t('not_installed'),
                         installed: s['snakemake']?['installed'] == true,
                         wsPath: '/ws/install/snakemake',
                         alreadyRunning: _installing('snakemake'),

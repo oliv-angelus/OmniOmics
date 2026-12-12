@@ -13,6 +13,16 @@
 # never announce a version it does not identify as. Flip it (and bump
 # CITATION.cff, which is the single source the About screen, the generated
 # citation and build.sh all read) when this actually ships.
+- version: "1.1.6"
+  date: 2026-12-11
+  entries:
+    - pt: "**Métodos descrevem o que a corrida executou.** O rascunho de métodos agora vem do registro da própria corrida: só entra no \"we used\" a ferramenta com etapa iniciada e concluída nesta execução. Etapas com resultado de uma corrida anterior na mesma pasta, ou omitidas, aparecem à parte, e a tabela de ferramentas ganhou a coluna \"Nesta execução\". O monitor voltou a registrar o início dos jobs quando o Snakemake roda sem o plugin de log."
+      en: "**Methods describe what the run executed.** The drafted Methods now come from the run's own log: only a tool with a step that started and finished in this run enters the \"we used\" sentence. Steps whose results came from an earlier run in the same folder, or that were omitted, are listed apart, and the tools table has a new \"In this run\" column. The monitor records job starts again when Snakemake runs without the logger plugin."
+    - pt: "**Estatística da aba Gráficos revista.** Chao1, ACE e cobertura de Good não são calculados em tabelas sem singletons (saídas do Emu e do DADA2), onde não têm significado. Abundância diferencial com DESeq2 sem a soma de 1 às contagens, com fatores de tamanho para dados esparsos (poscounts), filtro de Cook padrão e limiar de log2FC padrão 1 (era 7). A PERMANOVA vem acompanhada do teste de dispersão entre grupos. Amostras vazias ou sem grupo são removidas com aviso."
+      en: "**Plots statistics revised.** Chao1, ACE and Good's coverage are not computed on tables without singletons (Emu and DADA2 outputs), where they mean nothing. DESeq2 differential abundance no longer adds 1 to the counts, uses size factors for sparse data (poscounts), DESeq2's default Cook's filter and a default log2FC threshold of 1 (was 7). PERMANOVA is reported with the test of dispersion between groups. Empty samples and samples with no group are dropped with a message."
+    - pt: "**Catálogo de MAGs do MAGMA só usa o GTDB-Tk da própria corrida.** Antes, o catálogo lia o resumo do GTDB-Tk que estivesse na pasta, mesmo de uma tentativa anterior. Também: textos em português que apareciam na interface em inglês (bancos, pastas de entrada, versão do Snakemake) e o esquema do manifesto de pipelines documentado em docs/pipeline_manifest.md."
+      en: "**MAGMA's MAG catalog only uses this run's GTDB-Tk output.** It used to read whatever GTDB-Tk summary was in the folder, even one from an earlier attempt. Also: Portuguese text shown in the English interface (databases, input folders, Snakemake version), and the pipeline manifest schema documented in docs/pipeline_manifest.md."
+
 - version: "1.1.5"
   date: 2026-11-23
   entries:

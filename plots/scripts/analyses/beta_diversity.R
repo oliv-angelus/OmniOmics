@@ -56,6 +56,8 @@ if (!(group_var %in% colnames(sample_data(ps)))) {
 # hitting this against a 2-sample demo run: PCoA's `ord$vectors`
 # only had 1 column, so 1:2 indexing errored out with a raw "index out of
 # bounds" instead of a message that tells the user what's actually wrong).
+ps <- drop_unusable_samples(ps, group_var, "beta_diversity")
+
 if (nsamples(ps) < 3) {
   stop(sprintf("Beta diversity needs at least 3 samples to compute a 2-axis ordination (this run has %d).",
                nsamples(ps)))
@@ -114,6 +116,23 @@ set.seed(seed)
 permanova <- adonis2(dist_matrix ~ meta[[group_var]], permutations = permutations)
 p_value <- permanova$`Pr(>F)`[1]
 log_line("[beta_diversity] PERMANOVA: %s (%d permutations)", format_p_value(p_value), permutations)
+
+# PERMANOVA is sensitive to differences in within-group spread as well as in
+# location: groups with the same centroid but different dispersion can give a
+# small p (Anderson 2001, Austral Ecol 26:32, doi:10.1111/j.1442-9993.2001.01070.pp.x;
+# Warton et al. 2012, Methods Ecol Evol 3:89, doi:10.1111/j.2041-210X.2011.00127.x).
+# The dispersion test (betadisper + permutest; Anderson 2006, Biometrics 62:245,
+# doi:10.1111/j.1541-0420.2005.00440.x) is reported alongside so a significant
+# PERMANOVA can be read for what it is. Same distance and permutations.
+dispersion_p <- tryCatch({
+  bd <- betadisper(dist_matrix, factor(meta[[group_var]]))
+  set.seed(seed)
+  permutest(bd, permutations = permutations)$tab$`Pr(>F)`[1]
+}, error = function(e) {
+  log_line("[beta_diversity] dispersion test not computed: %s", conditionMessage(e))
+  NA_real_
+})
+log_line("[beta_diversity] dispersion (betadisper): %s", format_p_value(dispersion_p))
 
 # CAP is a CONSTRAINED ordination (distance-based redundancy analysis,
 # Anderson & Willis 2003) -- unlike PCoA/NMDS it does not summarise total
@@ -197,7 +216,11 @@ write_json(
     distance_method = dist_method,
     permanova_p_value = p_value,
     permanova_text = format_p_value(p_value),
+    dispersion_test = "betadisper + permutest (vegan)",
+    dispersion_p_value = dispersion_p,
+    dispersion_text = format_p_value(dispersion_p),
     permutations = permutations,
+    rarefied_depth = min_reads,
     axis1_label = paste0(ord_method, " 1", if (!is.na(axis_variance[1])) paste0(" (", axis_variance[1], "%)") else ""),
     axis2_label = paste0(ord_method, " 2", if (!is.na(axis_variance[2])) paste0(" (", axis_variance[2], "%)") else ""),
     points = points
@@ -246,7 +269,8 @@ if (show_point_labels) {
 }
 p <- apply_axis_visibility(p, hide_x_axis, hide_y_axis)
 
-title <- paste0("Beta Diversity (", toupper(dist_method), ")  |  PERMANOVA: ", format_p_value(p_value))
+title <- paste0("Beta Diversity (", toupper(dist_method), ")  |  PERMANOVA: ", format_p_value(p_value),
+                if (!is.na(dispersion_p)) paste0("  |  Dispersion: ", format_p_value(dispersion_p)) else "")
 final_plot <- with_title_bar(p, title, size = 10, font_family = font_family, plot_width_in = 12)
 ggsave(file.path(args$out_dir, "preview.png"), plot = final_plot,
        width = 12, height = 10, units = "in", dpi = 150, bg = "white")

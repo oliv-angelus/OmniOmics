@@ -436,7 +436,7 @@ analyses:
         max: 1.0
       - flag: "--min_lfc"
         type: float
-        default: 7
+        default: 1
         enabled: true
         description:
           en: "Minimum absolute log2 fold change for a biomarker to be reported"

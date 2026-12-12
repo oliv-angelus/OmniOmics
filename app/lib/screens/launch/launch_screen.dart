@@ -6,6 +6,7 @@ import '../../l10n/app_strings.dart';
 import '../../theme/app_theme.dart';
 import '../../models/tool.dart';
 import '../../models/database.dart';
+import '../../models/manifest_i18n.dart';
 import '../../models/tool_params_state.dart';
 import '../../logic/tool_dependency_graph.dart';
 import '../../widgets/folder_picker_field.dart';
@@ -718,7 +719,7 @@ class _LaunchScreenState extends ConsumerState<LaunchScreen> with SingleTickerPr
       'reference_dir' => ref.t('input_reference_dir'),
       'magma_run_dir' => ref.t('input_magma_run_dir'),
       'reference_genome' => ref.t('input_reference_genome'),
-      _ => spec['label'] as String? ?? key,
+      _ => spec['label'] == null ? key : localizedManifestText(spec['label'], ref.watch(localeProvider).languageCode),
     };
   }
 

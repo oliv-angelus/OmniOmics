@@ -106,9 +106,9 @@ class RunReportPanels extends ConsumerWidget {
               // Tab-separated, so it pastes into a spreadsheet or a
               // supplementary table rather than needing to be retyped.
               copyText: [
-                '${ref.t('res_col_tool')}\t${ref.t('res_col_version')}\t${ref.t('res_col_stage')}\t${ref.t('res_col_params')}',
+                '${ref.t('res_col_tool')}\t${ref.t('res_col_version')}\t${ref.t('res_col_stage')}\t${ref.t('res_col_status')}\t${ref.t('res_col_params')}',
                 ...tools.map((t) =>
-                    '${t['name']}\t${t['version']}\t${t['category']}\t${t['parameters']}'),
+                    '${t['name']}\t${t['version']}\t${t['category']}\t${_statusLabel(ref, t['status'])}\t${t['parameters']}'),
               ].join('\n'),
               child: _ToolsTable(tools: tools),
             ),
@@ -182,6 +182,16 @@ class RunReportPanels extends ConsumerWidget {
   }
 }
 
+/// Whether the tool executed in this run (from the run's event log), was
+/// configured but did not run (outputs from an earlier run, or omitted), or
+/// the run left no execution log to tell.
+String _statusLabel(WidgetRef ref, Object? status) => switch (status) {
+      'ran' => ref.t('res_status_ran'),
+      'not_run' => ref.t('res_status_not_run'),
+      'not_recorded' => ref.t('res_status_not_recorded'),
+      _ => '-',
+    };
+
 class _ToolsTable extends ConsumerWidget {
   final List<Map<String, dynamic>> tools;
   const _ToolsTable({required this.tools});
@@ -204,6 +214,7 @@ class _ToolsTable extends ConsumerWidget {
           DataColumn(label: Text(ref.t('res_col_tool').toUpperCase(), style: head)),
           DataColumn(label: Text(ref.t('res_col_version').toUpperCase(), style: head)),
           DataColumn(label: Text(ref.t('res_col_stage').toUpperCase(), style: head)),
+          DataColumn(label: Text(ref.t('res_col_status').toUpperCase(), style: head)),
           DataColumn(label: Text(ref.t('res_col_params').toUpperCase(), style: head)),
         ],
         rows: [
@@ -215,6 +226,10 @@ class _ToolsTable extends ConsumerWidget {
                   style: TextStyle(fontSize: 12, color: colors.textSecondary))),
               DataCell(Text(t['category'] as String? ?? '',
                   style: TextStyle(fontSize: 12, color: colors.textMuted))),
+              DataCell(Text(_statusLabel(ref, t['status']),
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: t['status'] == 'not_run' ? colors.statusError : colors.textSecondary))),
               DataCell(ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 320),
                 child: Text(t['parameters'] as String? ?? '',

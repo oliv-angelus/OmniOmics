@@ -76,7 +76,7 @@ suppressMessages(library(DESeq2))
 #' its orientation; count-matrix analyses build theirs directly), and
 #' duplicating that here just reintroduces the conversion bugs those helpers
 #' exist to avoid.
-run_deseq_lrt <- function(dds, group_var, reduced = ~ 1) {
+run_deseq_lrt <- function(dds, group_var, reduced = ~ 1, size_factor_type = NULL) {
   n_levels <- nlevels(factor(colData(dds)[[group_var]]))
   if (n_levels < 2) {
     stop(sprintf("'%s' has only %d level -- there is nothing to test.", group_var, n_levels))
@@ -92,13 +92,17 @@ run_deseq_lrt <- function(dds, group_var, reduced = ~ 1) {
   }
 
   dds <- dds[rowSums(counts(dds)) > 0, ]
-  dds <- .size_factors(dds)
+  # size_factor_type = "poscounts" for sparse taxon tables (the microbiome
+  # callers), so they normalise the same way as the Wald analysis does;
+  # NULL keeps the default-with-fallback used by the count-matrix analyses.
+  sf <- function(d) if (is.null(size_factor_type)) .size_factors(d) else estimateSizeFactors(d, type = size_factor_type)
+  dds <- sf(dds)
   tryCatch(
     DESeq(dds, test = "LRT", reduced = reduced, quiet = TRUE),
     error = function(e) {
       log_line("[deseq_helpers] parametric dispersion fit failed under LRT (%s) -- falling back to gene-wise estimates.",
                conditionMessage(e))
-      dds <- .size_factors(dds)
+      dds <- sf(dds)
       dds <- estimateDispersionsGeneEst(dds)
       dispersions(dds) <- mcols(dds)$dispGeneEst
       nbinomLRT(dds, reduced = reduced, quiet = TRUE)

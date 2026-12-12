@@ -77,3 +77,20 @@ log_line <- function(...) {
 #' analysis scripts to fall back to a default when a style field (background,
 #' font_family,...) wasn't provided.
 `%||%` <- function(a, b) if (is.null(a)) b else a
+
+#' Drops samples that cannot enter a group comparison, saying which and why.
+#'
+#' An empty sample (0 reads) makes rarefy_even_depth rarefy everything to 0,
+#' and a sample with no value for group_var cannot be assigned to a group
+#' (adonis2/betadisper stop on NA). Both are dropped with a log line instead
+#' of failing the whole analysis or silently changing the depth.
+drop_unusable_samples <- function(ps, group_var, tag) {
+  meta <- data.frame(phyloseq::sample_data(ps))
+  empty <- phyloseq::sample_names(ps)[phyloseq::sample_sums(ps) == 0]
+  no_group <- phyloseq::sample_names(ps)[is.na(meta[[group_var]]) | meta[[group_var]] == ""]
+  if (length(empty)) log_line("[%s] dropping %d empty sample(s) (0 reads): %s", tag, length(empty), paste(empty, collapse = ", "))
+  if (length(no_group)) log_line("[%s] dropping %d sample(s) with no value for '%s': %s", tag, length(no_group), group_var, paste(no_group, collapse = ", "))
+  drop <- union(empty, no_group)
+  if (length(drop)) ps <- phyloseq::prune_samples(!(phyloseq::sample_names(ps) %in% drop), ps)
+  phyloseq::prune_taxa(phyloseq::taxa_sums(ps) > 0, ps)
+}

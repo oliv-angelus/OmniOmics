@@ -8,7 +8,7 @@ Each pipeline is a self-contained directory under `pipelines/`:
 
 ```
 pipelines/<name>/
-  manifest.yaml            what the interface shows: steps, tools, parameters
+  pipeline.yaml            what the interface shows: steps, tools, parameters
   workflow/
     Snakefile              includes the rule files below
     rules/*.smk            the stages, numbered in execution order
@@ -16,10 +16,12 @@ pipelines/<name>/
     scripts/               helper scripts the rules call
 ```
 
-The interface builds itself from `manifest.yaml`: adding a pipeline, or adding
-a tool to one, does not require touching the application code. The schema is the
-manifest files themselves — `pipelines/*/pipeline.yaml` are the working
-examples, and every field they use is read by `backend/pipelines.py`.
+The interface builds itself from `pipeline.yaml`: adding a pipeline whose
+inputs fit the existing sample layouts, or adding a tool to one, does not
+require touching the application code. A new input type or sample-sheet
+layout needs the configuration engine extended, and a new output structure
+needs the Plots tab extended. The fields and these limits are described in
+[pipeline_manifest.md](../pipeline_manifest.md).
 
 A principle that applies to all five: **pipelines stop at raw outputs.** No
 workflow merges, aggregates or statistically summarises on the user's behalf.

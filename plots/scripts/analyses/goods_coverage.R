@@ -40,6 +40,25 @@ get_goods_coverage <- function(x) {
 
 otu_mat <- as(otu_table(ps), "matrix")
 if (!taxa_are_rows(ps)) otu_mat <- t(otu_mat)
+
+# Good's coverage is 1 - singletons/total: on a table with no singletons it is
+# exactly 1 in every sample by construction, whatever the sequencing depth.
+# Filtered inputs have none (Emu drops taxa below 10 reads in samples with more
+# than 1,000 mapped reads; DADA2 does not output singletons), so a bar chart of
+# 100% everywhere would read as "fully covered" when it measures nothing. Say
+# so and stop, as differential_abundance_deseq2.R does for an empty result.
+if (!any(otu_mat == 1)) {
+  note <- sprintf(paste0(
+    "Good's coverage not computed: the input has no singletons (smallest non-zero count: %s), ",
+    "so it was filtered upstream (e.g. Emu or DADA2) and coverage would be 1 in every sample by construction."),
+    format(min(otu_mat[otu_mat > 0])))
+  log_line("[goods_coverage] %s", note)
+  dir.create(args$out_dir, recursive = TRUE, showWarnings = FALSE)
+  write_json(list(analysis_id = "goods_coverage", cutoff = cutoff, not_applicable = TRUE, note = note,
+                  samples = list()),
+             file.path(args$out_dir, "data.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
+  quit(save = "no", status = 0)
+}
 coverage <- apply(otu_mat, 2, get_goods_coverage)
 
 dados_cov <- data.frame(SampleID = names(coverage), Goods_Coverage = coverage, row.names = NULL)

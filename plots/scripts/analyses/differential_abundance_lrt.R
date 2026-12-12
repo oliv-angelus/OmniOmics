@@ -75,15 +75,15 @@ ps_glom <- if (rank %in% rank_names(ps)) tax_glom(ps, taxrank = rank, NArm = FAL
 # conversion differential_abundance_deseq2 already uses, and it handles the
 # otu_table orientation and the sample_data coercion that a manual build gets
 # wrong (confirmed by getting it wrong first -- a non-conformable-arrays error
-# from inside DESeqDataSetFromMatrix). The +1 pseudocount is the same one that
-# analysis applies, for the same reason: DESeq2's geometric means cannot take
-# an exact zero in every sample.
-otu_table(ps_glom) <- otu_table(ps_glom) + 1
+# from inside DESeqDataSetFromMatrix). Counts go in unchanged, with
+# poscounts size factors, as in differential_abundance_deseq2.R (no
+# pseudocount; see the reasoning there).
 dds_raw <- phyloseq_to_deseq2(ps_glom, as.formula(paste("~", group_var)))
 
 log_line("[differential_abundance_lrt] LRT: ~ %s vs ~ 1, on %d features", group_var, nrow(dds_raw))
-dds <- run_deseq_lrt(dds_raw, group_var)
-res <- results(dds, cooksCutoff = FALSE)
+dds <- run_deseq_lrt(dds_raw, group_var, size_factor_type = "poscounts")
+# Cook's distance filtering at DESeq2's default (see differential_abundance_deseq2.R).
+res <- results(dds)
 
 res_df <- as.data.frame(res)
 res_df$feature <- rownames(res_df)

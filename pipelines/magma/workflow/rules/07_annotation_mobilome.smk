@@ -640,21 +640,21 @@ rule trnascan_mags:
         done
         """
 
-def _gtdbtk_dir_if_active(wildcards):
+def _gtdbtk_active():
     # GTDB-Tk is the one input here a user can genuinely disable (its
     # database is tens of GB) without wanting to lose the whole catalog for
-    # it. Snakemake has no visibility into --omit-from from inside a rule --
-    # confirmed by testing directly: `--omit-from gtdbtk` silently drops
-    # final_mag_catalog (and therefore `rule all`) from the DAG entirely,
-    # no error, when gtdbtk_dir was a flat required input, since this rule
-    # sits downstream of it. config["active_tools"] (written by
-    # config_engine.generate_config, independent of --omit-from) is what
-    # actually reflects the user's real choice, so branch on that instead --
-    # final_mag_catalog.py already reads GTDB-Tk's output opportunistically
-    # from --results-dir and writes "NA" when it's absent, so this only
-    # needs to preserve real run-ordering when GTDB-Tk *is* active, not
-    # invent new handling in the script itself.
-    return "results/08_MAG_TAXONOMY/gtdbtk" if "gtdbtk" in config.get("active_tools", []) else []
+    # it. Snakemake has no visibility into --omit-from from inside a rule
+    # (`--omit-from gtdbtk` silently drops final_mag_catalog from the DAG
+    # when gtdbtk_dir is a flat required input), so config["active_tools"]
+    # decides. A config with no active_tools at all (manual headless run)
+    # counts every tool as active, as in the Snakefile's _tool_on.
+    active = config.get("active_tools") or []
+    return not active or "gtdbtk" in active
+
+
+def _gtdbtk_dir_if_active(wildcards):
+    return "results/08_MAG_TAXONOMY/gtdbtk" if _gtdbtk_active() else []
+
 
 rule final_mag_catalog:
     """One row per final, dereplicated MAG: CheckM2 completeness/contamination,
@@ -674,6 +674,13 @@ rule final_mag_catalog:
         trnascan_dir="results/09_ANNOTATION/mags/trnascan"
     output:
         tsv="results/07_DEREP/final_mag_catalog.tsv"
+    params:
+        # The GTDB-Tk folder reaches the script only as this rule's own input,
+        # never by the script looking inside results/: in the November
+        # validation a hand-written config left gtdbtk out of active_tools, the
+        # catalog ran before GTDB-Tk finished and picked up a summary left by
+        # an earlier attempt. Without the input there is no taxonomy (not_run).
+        gtdbtk_arg=lambda wildcards, input: f"--gtdbtk-dir {input.gtdbtk_dir}" if input.get("gtdbtk_dir") else ""
     log: "logs/annotation/final_mag_catalog.log"
     benchmark: "benchmarks/annotation/final_mag_catalog.tsv"
     shell:
@@ -687,4 +694,4 @@ rule final_mag_catalog:
         # Confirmed against the actual RAPA02 test run, 2026-08-28
         # (logs/annotation/final_mag_catalog.log: "can't open file
         # '.../runs/test1/workflow/scripts/final_mag_catalog.py'").
-        "python3 {workflow.basedir}/workflow/scripts/final_mag_catalog.py --results-dir results --out {output.tsv} > {log} 2>&1"
+        "python3 {workflow.basedir}/workflow/scripts/final_mag_catalog.py --results-dir results --out {output.tsv} {params.gtdbtk_arg} > {log} 2>&1"

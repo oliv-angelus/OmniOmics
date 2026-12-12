@@ -993,7 +993,7 @@ def _parse_snk_line(text: str, state: dict) -> list:
     s = text.rstrip()
 
     # Any non-indented, non-empty line flushes a pending block
-    if s and not s[0].isspace:
+    if s and not s[0].isspace():
         blk = state.get("blk")
         if blk and blk.get("jobid") is not None:
             events.append({

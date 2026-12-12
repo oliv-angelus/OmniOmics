@@ -42,6 +42,8 @@ if (!(group_var %in% colnames(sample_data(ps)))) {
                group_var, paste(colnames(sample_data(ps)), collapse = ", ")))
 }
 
+ps <- drop_unusable_samples(ps, group_var, "alpha_diversity")
+
 # phyloseq's rarefy_even_depth fails on a single-taxon object with
 # "attempt to set 'rownames' on an object with no dimensions": R drops
 # dimensions when subsetting a 1-row matrix and phyloseq doesn't guard
@@ -56,7 +58,30 @@ min_reads <- min(sample_sums(ps))
 ps_rar <- rarefy_even_depth(ps, sample.size = min_reads, replace = FALSE, rngseed = seed, verbose = FALSE)
 log_line("[alpha_diversity] rarefied to %d reads/sample (%d taxa survived)", min_reads, ntaxa(ps_rar))
 
-alpha_tab <- estimate_richness(ps_rar, measures = c("Observed", "Chao1", "ACE", "Shannon", "Simpson"))
+# Chao1 and ACE extrapolate unseen richness from the taxa seen once or twice
+# (singletons/doubletons), so they are only meaningful on unfiltered counts --
+# phyloseq's estimate_richness documentation says as much. Tables that arrive
+# already filtered have none: Emu drops taxa below 10 reads in samples with
+# more than 1,000 mapped reads (PRISM Nanopore), and DADA2 does not output
+# singletons. On such input both estimators collapse to the observed richness
+# (in the 2026-11 PRISM demonstration Chao1 equalled Observed, same p-value),
+# so they are left out instead of shown as two extra, uninformative panels.
+# Checked on the unrarefied counts: rarefying can create singletons by
+# subsampling alone, which says nothing about the community.
+counts_raw <- as(otu_table(ps), "matrix")
+has_singletons <- any(counts_raw == 1)
+richness_note <- NULL
+if (has_singletons) {
+  measures <- c("Observed", "Chao1", "ACE", "Shannon", "Simpson")
+} else {
+  measures <- c("Observed", "Shannon", "Simpson")
+  richness_note <- sprintf(paste0(
+    "Chao1 and ACE not computed: the input has no singletons (smallest non-zero count: %s), ",
+    "so it was filtered upstream (e.g. Emu or DADA2) and both estimators would equal the observed richness."),
+    format(min(counts_raw[counts_raw > 0])))
+  log_line("[alpha_diversity] %s", richness_note)
+}
+alpha_tab <- estimate_richness(ps_rar, measures = measures)
 alpha_tab$Pielou <- alpha_tab$Shannon / log(alpha_tab$Observed)
 alpha_tab <- alpha_tab[, !grepl("se$", colnames(alpha_tab))]
 
@@ -72,6 +97,7 @@ metrics <- list(
   Simpson = "Simpson Index (1-D)",
   Pielou = "Pielou's Evenness (J)"
 )
+if (!has_singletons) metrics <- metrics[setdiff(names(metrics), c("Chao1", "ACE"))]
 
 # A Kruskal-Wallis test needs at least 2 groups with at least 1 observation
 # each and some variation -- degenerate with e.g. 1 sample/group, so this is
@@ -122,6 +148,10 @@ write_json(
   list(
     analysis_id = "alpha_diversity",
     group_var = group_var,
+    rarefied_depth = min_reads,
+    test = "Kruskal-Wallis",
+    richness_estimators_omitted = !has_singletons,
+    note = richness_note,
     metrics = metric_results,
     samples = samples
   ),
@@ -135,11 +165,18 @@ write_style_json(effective_style, file.path(args$out_dir, "default_style.json"))
 
 saveRDS(list(ps_rar = ps_rar, alpha_table = alpha_final), file.path(args$out_dir, "alpha_diversity.rds"))
 
-final_plot <- (panels$Observed$plot | panels$Chao1$plot | panels$ACE$plot) /
-  (panels$Shannon$plot | panels$Simpson$plot | panels$Pielou$plot)
+if (has_singletons) {
+  final_plot <- (panels$Observed$plot | panels$Chao1$plot | panels$ACE$plot) /
+    (panels$Shannon$plot | panels$Simpson$plot | panels$Pielou$plot)
+  plot_w <- 16
+} else {
+  final_plot <- (panels$Observed$plot | panels$Shannon$plot) /
+    (panels$Simpson$plot | panels$Pielou$plot)
+  plot_w <- 11
+}
 ggsave(file.path(args$out_dir, "preview.png"), plot = final_plot,
-       width = 16, height = 10, units = "in", dpi = 150, bg = "white")
-saveRDS(list(plot = final_plot, width = 16, height = 10),
+       width = plot_w, height = 10, units = "in", dpi = 150, bg = "white")
+saveRDS(list(plot = final_plot, width = plot_w, height = 10),
         file.path(args$out_dir, "plot_final.rds"))
 
 log_line("[alpha_diversity] wrote data.json, default_style.json, alpha_diversity.rds, preview.png")
