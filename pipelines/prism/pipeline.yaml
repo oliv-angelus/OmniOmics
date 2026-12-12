@@ -1367,8 +1367,8 @@
       "min_length": 1300,
       "max_length": 1700,
       "note": {
-        "pt": "Par universal clássico (27F/1492R, Lane 1991); foi o padrão do PRISM. O reverso estava armazenado já invertido-complementado por engano -- 02_primer_trim.smk aplica revcomp() de novo, então o adaptador final nunca batia com nenhum dado real (0 reads sobreviviam ao corte de primer, em qualquer amostra, Nanopore ou PacBio). Corrigido para a sequência literal do 1492R, na mesma convenção que todo outro preset deste arquivo já usa; verificado contra reads reais (97-98% recuperados, vs. 0% antes).",
-        "en": "Classic universal pair (27F/1492R, Lane 1991); was PRISM's default. The reverse primer was stored already reverse-complemented by mistake -- 02_primer_trim.smk revcomps it again, so the final adapter never matched any real data (0 reads survived primer trimming, on any sample, Nanopore or PacBio). Fixed to the literal 1492R sequence, matching the convention every other preset in this file already uses; verified against real reads (97-98% recovered, up from 0%)."
+        "pt": "Par universal clássico para 16S de comprimento total (27F/1492R; Lane 1991). Padrão do PRISM para 16S completo em PacBio e Nanopore.",
+        "en": "Classic universal pair for full-length 16S (27F/1492R; Lane 1991). PRISM's default for full-length 16S on PacBio and Nanopore."
       }
     },
     {

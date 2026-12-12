@@ -540,6 +540,14 @@ def all_databases_detect(data: dict):
 def databases_status(pid: str):
     return get_databases_status(pid)
 
+def _same_or_inside(path: str, base: str) -> bool:
+    """True when path is base itself or a folder inside it."""
+    if not path or not base:
+        return False
+    p = os.path.realpath(path)
+    b = os.path.realpath(base)
+    return p == b or p.startswith(b + os.sep)
+
 @app.post("/api/pipelines/{pid}/databases/set")
 def databases_set(pid: str, data: dict):
     key  = data.get("key")
@@ -547,11 +555,16 @@ def databases_set(pid: str, data: dict):
     databases = pipelines.get_pipeline(pid).get("databases", {})
     if key in databases:
         setting_key = databases[key]["setting_key"]
+        previous = load_settings().get(setting_key) or ""
         save_settings({setting_key: path})
         # Manually picked/detected path -- any previously recorded download
         # option no longer describes what's actually here (see run_report.py,
         # which cites the exact option only when it's confidently known).
-        clear_download_choice(setting_key)
+        # Exception: "Validate" right after a download re-saves the same
+        # folder, or the database's own subfolder inside it (Emu: <dest>/emu).
+        # That is still the downloaded copy, so its option is kept.
+        if not _same_or_inside(path or "", previous):
+            clear_download_choice(setting_key)
     return {"ok": True}
 
 @app.post("/api/pipelines/{pid}/databases/{key}/validate")
