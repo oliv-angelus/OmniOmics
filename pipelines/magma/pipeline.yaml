@@ -4101,7 +4101,10 @@
           "post_cmd": "hmmpress {dest_dir}/Pfam-A.hmm"
         }
       ],
-      "config_key": "pfam"
+      "config_key": "pfam",
+      "used_by": [
+        "bigscape"
+      ]
     },
     "antismash": {
       "name": "antiSMASH",

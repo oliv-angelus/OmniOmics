@@ -74,5 +74,6 @@ Application code is still needed for:
 | `name`, `description`, `citation`, `citation_by_option` | Shown in the Databases screen and cited in the run report. |
 | `setting_key` | Key in the user's settings where the path is stored. |
 | `config_key` | Key under `databases:` in `config.yaml` (may differ from the database id; `null` if the rule does not read a path). |
+| `used_by` | Optional: tools that read the database, so the run report lists it only when one of them ran. Each entry is a tool id, or `{"tool": id, "when": [conditions]}`; a condition is `{"flag", "in"}` or `{"flag", "not_in"}` on the value of that tool's flag (its default when unset), with an optional `override` (dotted config path, e.g. `amplicon_preset.gene`) that takes precedence when set. Without `used_by`, the report matches the database id against the ids of the tools that ran. |
 | `size_gb`, `detect_files`, `detect_dirs` | Disk size and the files that identify an existing copy. |
 | `download_options[]` | `id`, `label`, `description`, `size_gb`, `url`, and how to unpack it: `extract`, `gunzip`, `filename`, `extra_files`, `post_cmd`. The option a database was downloaded with is recorded, so the run report cites the release actually used. |

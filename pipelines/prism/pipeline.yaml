@@ -681,7 +681,27 @@
           "extract": true
         }
       ],
-      "config_key": "emu_16s"
+      "config_key": "emu_16s",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "in": [
+                "emu"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "gtdb_ssu": {
       "name": "GTDB 16S (DADA2/Emu-formatted)",
@@ -718,7 +738,66 @@
           "extract": false
         }
       ],
-      "config_key": "gtdb_ssu"
+      "config_key": "gtdb_ssu",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "not_in": [
+                "emu",
+                "silva"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "not_in": [
+                "emu",
+                "silva"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "not_in": [
+                "emu",
+                "silva"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "silva_ssu": {
       "name": "SILVA SSU (16S + 18S, all domains)",
@@ -752,7 +831,99 @@
           "post_cmd": "python3 {pipeline_dir}/workflow/scripts/convert_silva_headers.py --in {dest_dir}/SILVA_138.2_SSURef_NR99_tax_silva.fasta --out {dest_dir}/silva_ssu_dada2.fasta && rm -f {dest_dir}/SILVA_138.2_SSURef_NR99_tax_silva.fasta"
         }
       ],
-      "config_key": "silva_ssu"
+      "config_key": "silva_ssu",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "in": [
+                "silva"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "in": [
+                "silva"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "16S"
+              ]
+            },
+            {
+              "flag": "--reference_db",
+              "in": [
+                "silva"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "18S"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "18S"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "18S"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "silva_lsu": {
       "name": "SILVA LSU (23S + 28S, all domains)",
@@ -786,7 +957,48 @@
           "post_cmd": "python3 {pipeline_dir}/workflow/scripts/convert_silva_headers.py --in {dest_dir}/SILVA_138.2_LSURef_NR99_tax_silva.fasta --out {dest_dir}/silva_lsu_dada2.fasta && rm -f {dest_dir}/SILVA_138.2_LSURef_NR99_tax_silva.fasta"
         }
       ],
-      "config_key": "silva_lsu"
+      "config_key": "silva_lsu",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "23S",
+                "28S"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "23S",
+                "28S"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "23S",
+                "28S"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "unite_its": {
       "name": "UNITE (fungal ITS)",
@@ -811,7 +1023,45 @@
       ],
       "detect_dirs": [],
       "download_options": [],
-      "config_key": "unite_its"
+      "config_key": "unite_its",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "ITS"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "ITS"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "ITS"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "midori2_coi": {
       "name": "MIDORI2 (COI, animal barcode)",
@@ -844,7 +1094,45 @@
           "extract": false
         }
       ],
-      "config_key": "midori2_coi"
+      "config_key": "midori2_coi",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "COI"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "COI"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "COI"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "mitofish_12s": {
       "name": "MitoFish (12S, fish-specific, via Mitohelper)",
@@ -890,7 +1178,45 @@
           "post_cmd": "python3 {pipeline_dir}/workflow/scripts/convert_mitofish_headers.py --tsv {dest_dir}/mitofish.12S.Jul2026.tsv --out {dest_dir}/mitofish_12s_dada2.fasta && rm -f {dest_dir}/mitofish.12S.Jul2026.tsv"
         }
       ],
-      "config_key": "mitofish_12s"
+      "config_key": "mitofish_12s",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "12S"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "12S"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "12S"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "grond": {
       "name": "GROND (operon rrn 16S-ITS-23S)",
@@ -934,7 +1260,45 @@
           ]
         }
       ],
-      "config_key": "grond"
+      "config_key": "grond",
+      "used_by": [
+        {
+          "tool": "emu_ont",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "rrn_operon"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_pacbio",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "rrn_operon"
+              ]
+            }
+          ]
+        },
+        {
+          "tool": "dada2_illumina",
+          "when": [
+            {
+              "flag": "--gene",
+              "override": "amplicon_preset.gene",
+              "in": [
+                "rrn_operon"
+              ]
+            }
+          ]
+        }
+      ]
     }
   },
   "defaults": {

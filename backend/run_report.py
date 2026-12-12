@@ -14,6 +14,7 @@ what a manuscript Methods section needs almost universally.
 import datetime
 import json
 import os
+import re
 import time
 
 import yaml
@@ -35,6 +36,13 @@ def _flags_string(params_entry) -> str:
     if isinstance(params_entry, dict):
         return " ".join(f"{k}={v}" for k, v in params_entry.items())
     return (params_entry or "").strip()
+
+
+def _flag_value(params_str: str, flag: str, default) -> str:
+    """Value given to `flag` in a tool's params string, else `default`.
+    Same parsing as the workflows' own _flag_value (PRISM 04_denoise_classify)."""
+    m = re.search(rf"{re.escape(flag)}\s+(\S+)", params_str or "")
+    return m.group(1) if m else str(default or "")
 
 
 def _join_natural(items: list) -> str:
@@ -254,16 +262,50 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
         methods_paragraphs.append("No tools ran in this run.")
 
     # ---- Reference databases -----------------------------------------------
-    # A database is only listed if its key plausibly belongs to one of *this
-    # run's* active tools (fuzzy substring match, e.g. "amrfinder" database <->
-    # "amrfinderplus" tool) -- config.yaml's databases block otherwise carries
-    # every database the app knows about globally, active or not, which would
-    # misreport databases the run never touched as having been used.
-    active_norms = [t.lower().replace("_", "").replace("-", "") for t in active_tools]
+    # Only databases read by a tool that ran in this run are listed. A
+    # database declares its readers in the manifest (`used_by`, see
+    # docs/pipeline_manifest.md), with conditions on the reader's flags where
+    # the flags pick the database (PRISM's --gene/--reference_db). Databases
+    # without `used_by` fall back to matching their key against the tool ids
+    # (e.g. "amrfinder" database <-> "amrfinderplus" tool). config.yaml's
+    # databases block carries every database the app knows about, so listing
+    # it whole would report databases the run never touched.
+    ran_set = set(ran_tools)
+    ran_norms = [t.lower().replace("_", "").replace("-", "") for t in ran_tools]
 
-    def _db_relevant(db_key: str) -> bool:
-        norm_db = db_key.lower().replace("_", "").replace("-", "")
-        return any(norm_db == t or norm_db in t or t in norm_db for t in active_norms)
+    def _flag_in_effect(tool_id: str, cond: dict) -> str:
+        override = cond.get("override")
+        if override:
+            node = config
+            for part in override.split("."):
+                node = node.get(part) if isinstance(node, dict) else None
+            if node:
+                return str(node)
+        flag = cond.get("flag", "")
+        default = next((f.get("default") for f in tools.get(tool_id, {}).get("flags", [])
+                        if f.get("flag") == flag), "")
+        return _flag_value(params.get(tool_id, "") or "", flag, default)
+
+    def _db_relevant(db_key: str, info: dict) -> bool:
+        used_by = info.get("used_by")
+        if used_by is None:
+            norm_db = db_key.lower().replace("_", "").replace("-", "")
+            return any(norm_db == t or norm_db in t or t in norm_db for t in ran_norms)
+        for entry in used_by:
+            if isinstance(entry, str):
+                entry = {"tool": entry}
+            if entry.get("tool") not in ran_set:
+                continue
+            ok = True
+            for cond in entry.get("when", []):
+                value = _flag_in_effect(entry["tool"], cond).upper()
+                if "in" in cond and value not in [str(v).upper() for v in cond["in"]]:
+                    ok = False
+                if "not_in" in cond and value in [str(v).upper() for v in cond["not_in"]]:
+                    ok = False
+            if ok:
+                return True
+        return False
 
     # A database can have several download_options (e.g. Kraken2's PlusPF-16
     # vs Standard-8, GUNC's proGenomes vs GTDB variants) that are genuinely
@@ -274,7 +316,7 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
     # report cites the database actually used, not just a generic default.
     db_rows = []
     for key, info in databases_manifest.items():
-        if not _db_relevant(key):
+        if not _db_relevant(key, info):
             continue
         path = databases_block.get(info.get("config_key")) if info.get("config_key") else None
         if not path:
