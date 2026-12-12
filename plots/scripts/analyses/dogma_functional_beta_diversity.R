@@ -106,6 +106,21 @@ permanova <- adonis2(dist_matrix ~ meta[[group_var]], permutations = permutation
 p_value <- permanova$`Pr(>F)`[1]
 log_line("[dogma_functional_beta_diversity] PERMANOVA: %s (%d permutations)", format_p_value(p_value), permutations)
 
+# Same dispersion test as beta_diversity.R: PERMANOVA is also sensitive to
+# differences in spread, not only in location, so the homogeneity of group
+# dispersions is tested alongside it (betadisper + permutest, same
+# permutations; Anderson 2006, Biometrics 62:245,
+# doi:10.1111/j.1541-0420.2005.00440.x).
+set.seed(seed)
+dispersion_p <- tryCatch({
+  bd <- betadisper(dist_matrix, factor(meta[[group_var]]))
+  permutest(bd, permutations = permutations)$tab$`Pr(>F)`[1]
+}, error = function(e) {
+  log_line("[dogma_functional_beta_diversity] dispersion test not computed: %s", conditionMessage(e))
+  NA_real_
+})
+log_line("[dogma_functional_beta_diversity] dispersion (betadisper): %s", format_p_value(dispersion_p))
+
 # CAP is a CONSTRAINED ordination (dbRDA, Anderson & Willis 2003) and
 # phyloseq's ordinate() requires a formula for it -- without one it hands
 # capscale a NULL formula and dies with an opaque dispatch error. Same fix,
@@ -163,6 +178,9 @@ write_json(
     permanova_p_value = p_value,
     permanova_text = format_p_value(p_value),
     permutations = permutations,
+    dispersion_test = "betadisper + permutest (vegan)",
+    dispersion_p_value = dispersion_p,
+    dispersion_text = format_p_value(dispersion_p),
     axis1_label = paste0(ord_method, " 1", if (!is.na(axis_variance[1])) paste0(" (", axis_variance[1], "%)") else ""),
     axis2_label = paste0(ord_method, " 2", if (!is.na(axis_variance[2])) paste0(" (", axis_variance[2], "%)") else ""),
     points = points
@@ -200,7 +218,8 @@ if (show_point_labels) {
 }
 p <- apply_axis_visibility(p, hide_x_axis, hide_y_axis)
 
-title <- paste0("Functional Beta Diversity (", annotation_col, ", ", toupper(dist_method), ")  |  PERMANOVA: ", format_p_value(p_value))
+title <- paste0("Functional Beta Diversity (", annotation_col, ", ", toupper(dist_method), ")  |  PERMANOVA: ", format_p_value(p_value),
+                if (!is.na(dispersion_p)) paste0("  |  Dispersion: ", format_p_value(dispersion_p)) else "")
 final_plot <- with_title_bar(p, title, size = 10, font_family = font_family, plot_width_in = 12)
 ggsave(file.path(args$out_dir, "preview.png"), plot = final_plot,
        width = 12, height = 10, units = "in", dpi = 150, bg = "white")

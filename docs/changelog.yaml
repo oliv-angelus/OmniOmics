@@ -13,6 +13,12 @@
 # never announce a version it does not identify as. Flip it (and bump
 # CITATION.cff, which is the single source the About screen, the generated
 # citation and build.sh all read) when this actually ships.
+- version: "1.1.11"
+  unreleased: true
+  entries:
+    - pt: "**Diversidade beta funcional do DOGMA com teste de dispersão, e catálogo de MAGs em inglês.** A diversidade beta funcional do DOGMA passa a testar a homogeneidade das dispersões dos grupos (betadisper com permutest) junto da PERMANOVA, como a diversidade beta de comunidades já fazia. O catálogo final de MAGs do MAGMA grava o nível MIMAG em inglês (High, High (C/C only), Medium, Low), com os mesmos rótulos da aba Plots, em vez de alta_qualidade e qualidade_media."
+      en: "**DOGMA functional beta diversity with a dispersion test, and the MAG catalog in English.** DOGMA's functional beta diversity now tests the homogeneity of group dispersions (betadisper with permutest) alongside the PERMANOVA, as community beta diversity already did. MAGMA's final MAG catalog writes the MIMAG tier in English (High, High (C/C only), Medium, Low), the same labels as the Plots tab, instead of alta_qualidade and qualidade_media."
+
 - version: "1.1.10"
   date: 2026-12-12
   entries:

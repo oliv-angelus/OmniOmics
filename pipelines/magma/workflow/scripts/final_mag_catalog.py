@@ -202,17 +202,20 @@ def read_trnascan(results_dir, mag_ids):
 
 
 def mimag_tier(completeness, contamination, rrna_ok, trna_ok):
+    # Same labels as the Plots tab (plots/scripts/lib/build_magma_mag_table.R,
+    # .mimag_tier): "High (C/C only)" when completeness/contamination pass but
+    # the rRNA/tRNA evidence could not be read.
     if completeness == "" or contamination == "":
-        return "sem_dados"
+        return "no data"
     comp = float(completeness)
     cont = float(contamination)
     if comp > MIMAG_HIGH_COMPLETENESS and cont < MIMAG_HIGH_CONTAMINATION:
         if rrna_ok is None or trna_ok is None:
-            return "alta_qualidade (C/C apenas -- rRNA/tRNA não encontrados)"
-        return "alta_qualidade" if (rrna_ok and trna_ok) else "qualidade_media"
+            return "High (C/C only)"
+        return "High" if (rrna_ok and trna_ok) else "Medium"
     if comp >= MIMAG_MED_COMPLETENESS and cont < MIMAG_MED_CONTAMINATION:
-        return "qualidade_media"
-    return "baixa_qualidade"
+        return "Medium"
+    return "Low"
 
 
 def main():

@@ -1438,8 +1438,8 @@ analyses:
       en: "Functional Beta Diversity"
       pt: "Beta Diversidade Funcional"
     description:
-      en: "Ordination (PCoA by default) of a chosen distance metric between samples on gene-family- (or taxon-, via --annotation_column) aggregated counts, with a PERMANOVA test against a metadata grouping variable -- answers whether the community's overall functional/taxonomic profile differs between conditions."
-      pt: "Ordenação (PCoA por padrão) de uma métrica de distância escolhida entre amostras, sobre contagens agregadas por família gênica (ou táxon, via --annotation_column), com teste PERMANOVA contra uma variável de agrupamento dos metadados -- responde se o perfil funcional/taxonômico geral da comunidade difere entre condições."
+      en: "Ordination (PCoA by default) of a chosen distance metric between samples on gene-family- (or taxon-, via --annotation_column) aggregated counts, with a PERMANOVA test against a metadata grouping variable and a test of the homogeneity of group dispersions (betadisper) -- answers whether the community's overall functional/taxonomic profile differs between conditions."
+      pt: "Ordenação (PCoA por padrão) de uma métrica de distância escolhida entre amostras, sobre contagens agregadas por família gênica (ou táxon, via --annotation_column), com teste PERMANOVA contra uma variável de agrupamento dos metadados e teste de homogeneidade das dispersões dos grupos (betadisper) -- responde se o perfil funcional/taxonômico geral da comunidade difere entre condições."
     applies_to: [dogma]
     input_shape: dogma_annotated
     script: analyses/dogma_functional_beta_diversity.R
