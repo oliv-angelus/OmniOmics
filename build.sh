@@ -157,7 +157,7 @@ Priority: optional
 Architecture: amd64
 Installed-Size: $INSTALLED_SIZE
 Recommends: conda | miniforge3
-Maintainer: OmniOmics <sch.felipe.01@gmail.com>
+Maintainer: OmniOmics <83717516+oliv-angelus@users.noreply.github.com>
 Description: Integrated desktop environment for multi-omics analysis
  OmniOmics packages five Snakemake workflows behind a graphical interface,
  with an integrated plotting environment that turns each workflow's output
