@@ -39,7 +39,8 @@ if sys.platform.startswith("linux"):
 import pipelines
 from db_download import clean_output, _conda_bin_dir, _resolve_conda_tool, _download_database
 from conda_manager import check_conda, install_conda
-from snakemake_manager import check_snakemake, install_snakemake, check_dart_logger_plugin
+from snakemake_manager import (check_snakemake, install_snakemake, check_dart_logger_plugin,
+                               snakemake_env_python, dart_logger_install_cmd)
 import install_jobs
 from system_monitor import get_system_info
 from databases_engine import (
@@ -341,6 +342,17 @@ def _snakemake_runner(payload):
             clean=clean_output)
         if rc != 0:
             raise RuntimeError("Snakemake installation failed.")
+
+        # Logger plugin behind the Monitor's live graph (see
+        # snakemake_manager.DART_LOGGER_PINS). Optional: a failure here (no
+        # network to PyPI) is reported, not fatal -- runs then use the text log.
+        python_bin = snakemake_env_python(conda)
+        if python_bin:
+            job.emit({"type": "log", "text": "Installing the Snakemake logger plugin for the live graph...\n"})
+            rc = await install_jobs.run_proc(job, dart_logger_install_cmd(python_bin), clean=clean_output)
+            if rc != 0:
+                job.emit({"type": "log", "text": "The logger plugin could not be installed; runs will work "
+                                                 "without the live graph. It is tried again before the next run.\n"})
     return run
 
 
@@ -1225,7 +1237,27 @@ async def pipeline_ws(websocket: WebSocket, pid: str):
         # itself refuse to start for anyone missing it ("unrecognized
         # logger"). See notes/Snakemake Dart Integration Plan.md.
         dart_extra_env = None
-        if check_dart_logger_plugin(check_conda()).get("available"):
+        conda_now = check_conda()
+        plugin_ok = check_dart_logger_plugin(conda_now).get("available")
+        if not plugin_ok:
+            # Installs made before 1.1.7 have a 'snakemake' env without the
+            # plugin (nothing installed it), so the Graph tab never showed up.
+            # Install it here once; if it fails (offline), run without it.
+            python_bin = snakemake_env_python(conda_now.get("path") if conda_now.get("installed") else None)
+            if python_bin:
+                await websocket.send_json({"type": "log", "text": "Installing the Snakemake logger plugin for the live graph...\n"})
+                try:
+                    proc_plugin = await asyncio.create_subprocess_exec(
+                        *dart_logger_install_cmd(python_bin),
+                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+                    await asyncio.wait_for(proc_plugin.wait(), timeout=180)
+                except (OSError, asyncio.TimeoutError):
+                    pass
+                plugin_ok = check_dart_logger_plugin(conda_now).get("available")
+                if not plugin_ok:
+                    await websocket.send_json({"type": "log", "text": "Logger plugin not installed (no network?); "
+                                                                      "running without the live graph.\n"})
+        if plugin_ok:
             dart_token = secrets.token_urlsafe(32)
             pipeline_dart_tokens[pid] = dart_token
             omniomics_port = int(os.environ.get("OMNIOMICS_PORT", "8765"))

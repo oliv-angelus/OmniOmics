@@ -13,6 +13,12 @@
 # never announce a version it does not identify as. Flip it (and bump
 # CITATION.cff, which is the single source the About screen, the generated
 # citation and build.sh all read) when this actually ships.
+- version: "1.1.8"
+  date: 2026-12-12
+  entries:
+    - pt: "**Aba Graph volta a aparecer numa instalação nova.** O grafo ao vivo e os detalhes de cada job no Monitor vêm de um plugin de log do Snakemake (snakemake-logger-plugin-dart), que o app nunca instalava: só funcionava em máquinas onde ele tinha sido instalado à mão. Agora ele é instalado junto com o Snakemake e, numa instalação que ainda não o tem, antes da próxima corrida (versões fixas: plugin 0.1.1, websockets 17.4). Sem acesso à internet, a corrida segue sem o grafo, como antes."
+      en: "**The Graph tab shows up on a fresh install again.** The Monitor's live graph and per-job details come from a Snakemake logger plugin (snakemake-logger-plugin-dart) that the app never installed: it only worked on machines where it had been installed by hand. It is now installed with Snakemake and, on an existing install without it, before the next run (exact versions: plugin 0.1.1, websockets 17.4). Without internet access the run goes ahead without the graph, as before."
+
 - version: "1.1.7"
   date: 2026-12-11
   entries:

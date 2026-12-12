@@ -3,6 +3,39 @@ import shutil
 import asyncio
 import os
 
+# The Snakemake logger plugin the Monitor's live graph and job details come from
+# (github.com/karlaycosta/snakemake-dart, MIT). Installed with pip into the
+# 'snakemake' env right after it is created: it is on PyPI only. Exact pins,
+# installed with --no-deps so nothing conda put in the env is replaced (its
+# other requirement, snakemake-interface-logger-plugins, comes with Snakemake).
+# Until 1.1.7 nothing installed it -- the development machine had it from a
+# manual step -- so on a fresh install the Graph tab never appeared.
+DART_LOGGER_PINS = [
+    "snakemake-logger-plugin-dart==0.1.1",
+    "websockets==17.4",
+]
+
+
+def snakemake_env_python(conda_path: str | None) -> str | None:
+    """python of the Snakemake the runs use: the `snakemake` on PATH first,
+    then the 'snakemake' conda env next to the given conda binary -- the same
+    order as run_engine.resolve_snakemake, so the plugin is checked and
+    installed where the run will look for it."""
+    path = shutil.which("snakemake")
+    if path and os.path.isfile(os.path.join(os.path.dirname(path), "python")):
+        return os.path.join(os.path.dirname(path), "python")
+    if conda_path:
+        conda_root = os.path.dirname(os.path.dirname(conda_path))
+        candidate = os.path.join(conda_root, "envs", "snakemake", "bin", "python")
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def dart_logger_install_cmd(python_bin: str) -> list:
+    return [python_bin, "-m", "pip", "install", "--no-deps", "--disable-pip-version-check", *DART_LOGGER_PINS]
+
+
 def check_snakemake(conda_info: dict) -> dict:
     path = shutil.which("snakemake")
     if path:
@@ -39,15 +72,7 @@ def check_dart_logger_plugin(conda_info: dict) -> dict:
     refuse to start ("unrecognized logger") for anyone who hasn't installed
     this plugin yet -- this check is what keeps that path opt-in/additive.
     """
-    path = shutil.which("snakemake")
-    python_bin = None
-    if path:
-        python_bin = os.path.join(os.path.dirname(path), "python")
-    elif conda_info.get("installed"):
-        conda_root = os.path.dirname(os.path.dirname(conda_info["path"]))
-        candidate = os.path.join(conda_root, "envs", "snakemake", "bin", "python")
-        if os.path.isfile(candidate):
-            python_bin = candidate
+    python_bin = snakemake_env_python(conda_info.get("path") if conda_info.get("installed") else None)
 
     if not python_bin or not os.path.isfile(python_bin):
         return {"available": False}
@@ -83,5 +108,11 @@ async def install_snakemake() -> dict:
     await proc.wait()
 
     if proc.returncode == 0:
+        python_bin = snakemake_env_python(conda)
+        if python_bin:
+            plugin = await asyncio.create_subprocess_exec(
+                *dart_logger_install_cmd(python_bin),
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            await plugin.wait()  # optional: a run without it falls back to the text log
         return {"success": True}
     return {"success": False, "error": "Instalação do Snakemake falhou"}
