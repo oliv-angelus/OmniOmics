@@ -95,6 +95,25 @@ SNAKEMAKE_CITATION = {
 }
 
 
+def _option_version_text(opt: dict) -> str | None:
+    """What the report prints as a database's version: the option's
+    description, which names the release (e.g. "rrnDB v5.6 + NCBI 16S RefSeq
+    ... osf.io/56uf7"). The label is a download-button caption ("(~12 MB
+    download) ★ Recommended"), so it is only a fallback, with the size and
+    the star stripped."""
+    def _en(v):
+        if isinstance(v, dict):
+            return v.get("en") or next(iter(v.values()), None)
+        return v
+    desc = _en(opt.get("description"))
+    if desc:
+        return desc.strip()
+    label = _en(opt.get("label")) or ""
+    label = re.sub(r"\s*★.*$", "", label)
+    label = re.sub(r"\s*\((?:~|≈)?[\d.,]+\s*[KMGT]?B[^)]*\)", "", label)
+    return label.strip() or None
+
+
 def _ran_on_this_input(tool: dict, config: dict) -> bool:
     """Whether an active tool actually had data to work on in this run.
 
@@ -329,9 +348,7 @@ def generate_report_data(pid: str, run: dict, config_path: str) -> dict:
         if option_id:
             for opt in info.get("download_options", []):
                 if opt["id"] == option_id:
-                    option_label = opt.get("label")
-                    if isinstance(option_label, dict):  # bilingual manifest label
-                        option_label = option_label.get("en") or next(iter(option_label.values()), None)
+                    option_label = _option_version_text(opt)
                     break
 
         version_known = option_id is not None
