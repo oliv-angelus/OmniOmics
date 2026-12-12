@@ -16,12 +16,17 @@ wildcard_constraints:
 # off in the Tools tab is handled by the app's existing `--omit-from`
 # mechanism at the snakemake invocation level, not by conditional branching
 # here.
+include: "workflow/active_targets.smk"
+
 rule all:
     input:
-        "results/05_TABLES/contagem_anotada.tsv",
-        "results/05_TABLES/qc_summary.tsv",
-        "results/01_QC/multiqc_raw",
-        "results/01_QC/multiqc_trim"
+        # Only active tools' outputs -- see workflow/active_targets.smk.
+        lambda wildcards: active_targets([
+            "results/05_TABLES/contagem_anotada.tsv",
+            "results/05_TABLES/qc_summary.tsv",
+            "results/01_QC/multiqc_raw",
+            "results/01_QC/multiqc_trim"
+        ])
 
 include: "workflow/rules/01_qc.smk"
 include: "workflow/rules/02_reference.smk"

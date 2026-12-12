@@ -93,33 +93,38 @@ PLATFORM = config.get("long_read_platform", {}).get("id", "ont") if LONG_SAMPLES
 wildcard_constraints:
     sample="[^/]+"
 
+include: "workflow/active_targets.smk"
+
 rule all:
     input:
-        expand("results/01_QC/{sample}/nanoplot_raw/NanoStats.txt", sample=LONG_SAMPLES),
-        expand("results/01_QC/{sample}/nanoplot_clean/NanoStats.txt", sample=LONG_SAMPLES),
-        expand("results/02_PRIMER_TRIM/{sample}/{sample}_trimmed.fastq.gz", sample=LONG_SAMPLES),
-        expand("results/03_CHIMERA/{sample}/{sample}_nonchimeric.fastq.gz", sample=LONG_SAMPLES),
-        # Short-read (Illumina) path -- see 01_qc.smk/02_primer_trim.smk. No
-        # equivalent of results/03_CHIMERA here: chimera removal happens
-        # inside dada2_illumina.R itself (DADA2's own removeBimeraDenovo),
-        # not a separate VSEARCH step (see that rule's own comment for why).
-        expand("results/01_QC/{sample}/{sample}_R1_clean.fastq.gz", sample=SHORT_SAMPLES),
-        expand("results/02_PRIMER_TRIM/{sample}/{sample}_R1_trimmed.fastq.gz", sample=SHORT_SAMPLES),
-        "results/05_ABUNDANCE_TABLE/prism_abundance_table.tsv",
-        # ONT/Emu path's closed-reference phylogenetic tree (see
-        # 04_denoise_classify.smk's emu_tree rule) -- listed unconditionally
-        # like every other optional-per-platform target; the rule itself
-        # no-ops on the PacBio branch (its own tree is built inline by
-        # dada2_pacbio.R instead, see that rule's own comment).
-        "results/04_DENOISE/emu/tree_done.flag",
-        # Functional inference (PICRUSt2) -- optional (disabling it
-        # --omit-from's it away like every other optional PRISM tool), only
-        # ever real for the PacBio+16S path (see 05_functional_inference.smk
-        # for why), listed unconditionally here the same way every other
-        # optional tool's target is.
-        "results/06_FUNCTIONAL/KO_metagenome_out/pred_metagenome_unstrat.tsv.gz",
-        "results/06_FUNCTIONAL/EC_metagenome_out/pred_metagenome_unstrat.tsv.gz",
-        "results/06_FUNCTIONAL/pathways_out/path_abun_unstrat.tsv.gz",
+        # Only active tools' outputs -- see workflow/active_targets.smk.
+        lambda wildcards: active_targets([
+            expand("results/01_QC/{sample}/nanoplot_raw/NanoStats.txt", sample=LONG_SAMPLES),
+            expand("results/01_QC/{sample}/nanoplot_clean/NanoStats.txt", sample=LONG_SAMPLES),
+            expand("results/02_PRIMER_TRIM/{sample}/{sample}_trimmed.fastq.gz", sample=LONG_SAMPLES),
+            expand("results/03_CHIMERA/{sample}/{sample}_nonchimeric.fastq.gz", sample=LONG_SAMPLES),
+            # Short-read (Illumina) path -- see 01_qc.smk/02_primer_trim.smk. No
+            # equivalent of results/03_CHIMERA here: chimera removal happens
+            # inside dada2_illumina.R itself (DADA2's own removeBimeraDenovo),
+            # not a separate VSEARCH step (see that rule's own comment for why).
+            expand("results/01_QC/{sample}/{sample}_R1_clean.fastq.gz", sample=SHORT_SAMPLES),
+            expand("results/02_PRIMER_TRIM/{sample}/{sample}_R1_trimmed.fastq.gz", sample=SHORT_SAMPLES),
+            "results/05_ABUNDANCE_TABLE/prism_abundance_table.tsv",
+            # ONT/Emu path's closed-reference phylogenetic tree (see
+            # 04_denoise_classify.smk's emu_tree rule) -- listed unconditionally
+            # like every other optional-per-platform target; the rule itself
+            # no-ops on the PacBio branch (its own tree is built inline by
+            # dada2_pacbio.R instead, see that rule's own comment).
+            "results/04_DENOISE/emu/tree_done.flag",
+            # Functional inference (PICRUSt2) -- optional (disabling it
+            # --omit-from's it away like every other optional PRISM tool), only
+            # ever real for the PacBio+16S path (see 05_functional_inference.smk
+            # for why), listed unconditionally here the same way every other
+            # optional tool's target is.
+            "results/06_FUNCTIONAL/KO_metagenome_out/pred_metagenome_unstrat.tsv.gz",
+            "results/06_FUNCTIONAL/EC_metagenome_out/pred_metagenome_unstrat.tsv.gz",
+            "results/06_FUNCTIONAL/pathways_out/path_abun_unstrat.tsv.gz",
+        ])
 
 include: "workflow/rules/01_qc.smk"
 include: "workflow/rules/02_primer_trim.smk"

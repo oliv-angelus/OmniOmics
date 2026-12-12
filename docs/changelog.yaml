@@ -13,6 +13,12 @@
 # never announce a version it does not identify as. Flip it (and bump
 # CITATION.cff, which is the single source the About screen, the generated
 # citation and build.sh all read) when this actually ships.
+- version: "1.1.7"
+  date: 2026-12-11
+  entries:
+    - pt: "**Ferramentas desligadas não instalam mais o próprio ambiente.** O Snakemake monta os ambientes conda de todas as etapas do grafo antes de aplicar as etapas desligadas, e todos os pipelines pediam as saídas de todas as ferramentas. Por isso uma ferramenta desligada tinha o ambiente instalado mesmo sem rodar (numa corrida Nanopore do PRISM, o do PICRUSt2, com vários GB). Agora cada pipeline pede só as saídas das ferramentas ativas."
+      en: "**Switched-off tools no longer install their environment.** Snakemake builds the conda environments of every step in the graph before it applies the switched-off steps, and every pipeline requested the outputs of every tool, so a switched-off tool had its environment installed without ever running (in a Nanopore PRISM run, PICRUSt2's, several GB). Each pipeline now requests only the outputs of active tools."
+
 - version: "1.1.6"
   date: 2026-12-11
   entries:

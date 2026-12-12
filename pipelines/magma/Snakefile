@@ -37,55 +37,59 @@ def _tool_on(tool):
 wildcard_constraints:
     sample="[^/]+"
 
+include: "workflow/active_targets.smk"
+
 rule all:
     input:
-        # Nanopore QC (before and after Filtlong)
-        expand("results/01_QC/{sample}/nanoplot_raw/NanoStats.txt", sample=LONG_SAMPLES),
-        expand("results/01_QC/{sample}/nanoplot_clean/NanoStats.txt", sample=LONG_SAMPLES),
+        # Only active tools' outputs -- see workflow/active_targets.smk.
+        lambda wildcards: active_targets([
+            # Nanopore QC (before and after Filtlong)
+            expand("results/01_QC/{sample}/nanoplot_raw/NanoStats.txt", sample=LONG_SAMPLES),
+            expand("results/01_QC/{sample}/nanoplot_clean/NanoStats.txt", sample=LONG_SAMPLES),
 
-        # Read-level taxonomy: Kraken2/Bracken (default) and, optionally,
-        # Kaiju and sylph -- independent choices, see _tool_on above
-        ["results/03_TAXONOMY/abundance_table_final_sylph.tsv"] if _tool_on("sylph") else [],
-        ["results/03_TAXONOMY/abundance_table_final_RAW.tsv"] if _tool_on("kreport2mpa") else [],
-        ["results/03_TAXONOMY/abundance_table_final_kaiju_RAW.tsv"] if _tool_on("kaiju") else [],
+            # Read-level taxonomy: Kraken2/Bracken (default) and, optionally,
+            # Kaiju and sylph -- independent choices, see _tool_on above
+            ["results/03_TAXONOMY/abundance_table_final_sylph.tsv"] if _tool_on("sylph") else [],
+            ["results/03_TAXONOMY/abundance_table_final_RAW.tsv"] if _tool_on("kreport2mpa") else [],
+            ["results/03_TAXONOMY/abundance_table_final_kaiju_RAW.tsv"] if _tool_on("kaiju") else [],
 
-        # Assembly quality (MetaQUAST — full and prokaryotic contigs)
-        expand("results/02_ASSEMBLY/{sample}/metaquast", sample=SAMPLES),
-        expand("results/02_ASSEMBLY/{sample}/metaquast_prokaryotic", sample=SAMPLES),
+            # Assembly quality (MetaQUAST — full and prokaryotic contigs)
+            expand("results/02_ASSEMBLY/{sample}/metaquast", sample=SAMPLES),
+            expand("results/02_ASSEMBLY/{sample}/metaquast_prokaryotic", sample=SAMPLES),
 
-        # MAG taxonomy (GTDB-Tk on dereplicated HQ MAGs)
-        "results/08_MAG_TAXONOMY/gtdbtk",
+            # MAG taxonomy (GTDB-Tk on dereplicated HQ MAGs)
+            "results/08_MAG_TAXONOMY/gtdbtk",
 
-        # Track 1 — per-sample functional annotation
-        expand("results/09_ANNOTATION/{sample}/eggnog/{sample}_annotations.emapper.annotations", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/abricate", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/amrfinder/amrfinder_results.tsv", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/minced/{sample}.crisprs", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/checkv/quality_summary.tsv", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/genomad", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/isescan", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/bigscape", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/mobsuite", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/vibrant", sample=SAMPLES),
-        expand("results/09_ANNOTATION/{sample}/vfdb/vfdb_results.tab", sample=SAMPLES),
+            # Track 1 — per-sample functional annotation
+            expand("results/09_ANNOTATION/{sample}/eggnog/{sample}_annotations.emapper.annotations", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/abricate", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/amrfinder/amrfinder_results.tsv", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/minced/{sample}.crisprs", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/checkv/quality_summary.tsv", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/genomad", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/isescan", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/bigscape", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/mobsuite", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/vibrant", sample=SAMPLES),
+            expand("results/09_ANNOTATION/{sample}/vfdb/vfdb_results.tab", sample=SAMPLES),
 
-        # Track 2 — per-MAG functional annotation
-        "results/09_ANNOTATION/mags/eggnog",
-        "results/09_ANNOTATION/mags/abricate",
-        "results/09_ANNOTATION/mags/amrfinder",
-        "results/09_ANNOTATION/mags/minced",
-        "results/09_ANNOTATION/mags/isescan",
-        "results/09_ANNOTATION/mags/bigscape",
-        "results/09_ANNOTATION/mags/vfdb",
-        "results/09_ANNOTATION/mags/barrnap",
-        "results/09_ANNOTATION/mags/trnascan",
+            # Track 2 — per-MAG functional annotation
+            "results/09_ANNOTATION/mags/eggnog",
+            "results/09_ANNOTATION/mags/abricate",
+            "results/09_ANNOTATION/mags/amrfinder",
+            "results/09_ANNOTATION/mags/minced",
+            "results/09_ANNOTATION/mags/isescan",
+            "results/09_ANNOTATION/mags/bigscape",
+            "results/09_ANNOTATION/mags/vfdb",
+            "results/09_ANNOTATION/mags/barrnap",
+            "results/09_ANNOTATION/mags/trnascan",
 
-        # MAG coverage across samples (CoverM)
-        "results/10_MAG_COVERAGE/coverm_coverage.tsv",
+            # MAG coverage across samples (CoverM)
+            "results/10_MAG_COVERAGE/coverm_coverage.tsv",
 
-        # Final MAG catalog -- one row per dereplicated MAG, quality + taxonomy + MIMAG tier
-        "results/07_DEREP/final_mag_catalog.tsv"
-
+            # Final MAG catalog -- one row per dereplicated MAG, quality + taxonomy + MIMAG tier
+            "results/07_DEREP/final_mag_catalog.tsv"
+        ])
 
 include: "workflow/rules/01_qc_tax.smk"
 include: "workflow/rules/02_assembly.smk"

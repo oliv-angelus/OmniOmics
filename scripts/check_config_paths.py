@@ -21,7 +21,10 @@ validation:
    - VIBRANT finishing with exit status 0 but an error in its own log fails
      the job (MAGMA and SIGMA rules).
 
-    .venv/bin/python3 scripts/check_config_paths.py [--no-dryrun]
+    .venv/bin/python3 scripts/check_config_paths.py [--no-dryrun] [--each-tool]
+
+--each-tool also switches off, one at a time, every tool that is on by default
+and checks that its conda environment is no longer built (about 110 dry runs).
 """
 import os
 import re
@@ -39,6 +42,7 @@ import cli  # noqa: E402
 import config_engine  # noqa: E402
 import pipelines  # noqa: E402
 import run_engine  # noqa: E402
+import tool_versions  # noqa: E402
 
 SNAKEMAKE = os.path.expanduser("~/miniforge3/envs/snakemake/bin/snakemake")
 FASTQ = "@r1\nACGT\n+\nIIII\n"
@@ -160,16 +164,119 @@ def check_pipeline(pid: str, dryrun: bool):
                f"{pid}: active_tools holds the full selection ({len(gui_cfg.get('active_tools') or [])} tools)")
 
         if dryrun and os.path.isfile(SNAKEMAKE):
-            cmd = [SNAKEMAKE, "-n", "--quiet", "rules", f"--configfile={gui_path}", f"--directory={gui_out}",
-                   "--cores", "1"]
             omit = run_engine.omit_from_rules(pid, set(data["active_tools"]), {})
-            if omit:
-                cmd += ["--omit-from", *omit]
-            res = subprocess.run(cmd, cwd=pipelines.pipeline_dir(pid), capture_output=True, text=True, timeout=600)
+            res = dry_run(pid, gui_path, gui_out, omit, os.path.join(tmp, "envs"))
             ok = res.returncode == 0
             if not ok:
                 print("\n".join((res.stdout + res.stderr).strip().splitlines()[-15:]))
             report(ok, f"{pid}: snakemake -n builds the job graph from the GUI-written config")
+            if ok:
+                check_envs_of_inactive_tools(pid, set(data["active_tools"]), res.stdout + res.stderr)
+
+
+def dry_run(pid, config_path, out, omit, conda_prefix):
+    cmd = [SNAKEMAKE, "-n", "--use-conda", f"--conda-prefix={conda_prefix}", f"--configfile={config_path}",
+           f"--directory={out}", "--cores", "1"]
+    if omit:
+        cmd += ["--omit-from", *omit]
+    # conda on PATH the way the app runs Snakemake: the snakemake env's own bin/
+    # (it carries conda) first.
+    env = dict(os.environ, PATH=os.path.dirname(SNAKEMAKE) + os.pathsep + os.environ.get("PATH", ""))
+    return subprocess.run(cmd, cwd=pipelines.pipeline_dir(pid), capture_output=True, text=True, timeout=600, env=env)
+
+
+def check_envs_of_inactive_tools(pid, active, log, quiet_ok=False):
+    """No conda environment is created for a tool that is switched off.
+
+    Snakemake collects the conda environments of every job in the DAG before
+    it applies --omit-from (snakemake 9.26.0, dag.py: update_conda_envs runs
+    before delete_omitfrom_jobs), so a switched-off tool whose outputs are
+    still requested by rule all gets its environment built on every run --
+    PICRUSt2's, several GB, in a Nanopore PRISM run (2026-12-11). An
+    environment is flagged when every rule that uses it belongs to an
+    inactive tool."""
+    tools = pipelines.get_pipeline(pid).get("tools", {})
+    inactive_rules = set()
+    for tid, t in tools.items():
+        if tid not in active:
+            inactive_rules.update(t.get("rule_names") or [])
+    active_rules = set()
+    for tid in active:
+        active_rules.update(tools[tid].get("rule_names") or [])
+    rule_env = tool_versions._rule_env_map(pid)
+    env_users = {}
+    for rule, env in rule_env.items():
+        env_users.setdefault(os.path.basename(env), set()).add(rule)
+    created = set(re.findall(r"Conda environment (?:\S*/)?([\w.-]+\.yaml) will be created", log))
+    wasted = sorted(e for e in created if env_users.get(e) and env_users[e] <= (inactive_rules - active_rules))
+    if quiet_ok and not wasted:
+        return
+    report(not wasted, f"{pid}: no conda environment built only for switched-off tools"
+                       + (f" (built anyway: {', '.join(wasted)})" if wasted else f" ({len(created)} envs needed)"))
+
+
+def check_each_tool_off(pid: str):
+    """Every tool that is on by default, switched off alone: its environment
+    must not be built (unless another active rule shares it)."""
+    from concurrent.futures import ThreadPoolExecutor
+    defaults, _ = run_engine.settle(pid, run_engine.default_active_tools(pid), {})
+
+    def one(tid):
+        with tempfile.TemporaryDirectory(prefix=f"omniomics_off_{pid}_{tid}_") as tmp:
+            inputs = lay_out_inputs(pid, tmp)
+            data = gui_payload(pid, os.path.join(tmp, "run"), inputs)
+            active, _ = run_engine.settle(pid, set(defaults) - {tid}, {})
+            data["active_tools"] = sorted(active)
+            data.update(fake_databases(pid, tmp))
+            path, _ = gui_config(pid, data)
+            omit = run_engine.omit_from_rules(pid, set(active), {})
+            res = dry_run(pid, path, data["output_dir"], omit, os.path.join(tmp, "envs"))
+            return tid, active, res
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(one, sorted(defaults)))
+    for tid, active, res in results:
+        if res.returncode != 0 and "includes none of rnaspades/megahit/trinity" in res.stdout + res.stderr:
+            print(f"  skip {pid} without {tid}: no assembler left active, which the Snakefile refuses by design")
+            continue
+        if res.returncode != 0:
+            tail = (res.stdout + res.stderr).strip().splitlines()[-3:]
+            report(False, f"{pid} without {tid}: snakemake -n failed: {' | '.join(tail)}")
+            continue
+        global problems
+        before = problems
+        check_envs_of_inactive_tools(pid, set(active), res.stdout + res.stderr, quiet_ok=True)
+        if problems != before:
+            print(f"       (with {tid} switched off)")
+    print(f"  done {pid}: {len(results)} tools switched off one at a time")
+
+
+def check_prism_nanopore_demo():
+    """The demonstration run of 2026-12-11: PRISM, Nanopore samples only, with
+    the short-read, PacBio and PICRUSt2 tools off. Before the fix this built
+    PICRUSt2's environment."""
+    pid = "prism"
+    with tempfile.TemporaryDirectory(prefix="omniomics_prism_ont_") as tmp:
+        for s_ in ("S1", "S2"):
+            write(os.path.join(tmp, "long", s_, f"{s_}.fastq.gz"))
+        data = gui_payload(pid, os.path.join(tmp, "run"), {"long_reads_dir": os.path.join(tmp, "long")})
+        off = {"fastp", "cutadapt_short", "dada2_pacbio", "dada2_illumina", "picrust2"}
+        active, _ = run_engine.settle(pid, set(data["active_tools"]) - off, {})
+        data["active_tools"] = sorted(active)
+        data.update(fake_databases(pid, tmp))
+        path, _ = gui_config(pid, data)
+        omit = run_engine.omit_from_rules(pid, set(active), {})
+        res = dry_run(pid, path, data["output_dir"], omit, os.path.join(tmp, "envs"))
+        log = res.stdout + res.stderr
+        created = sorted(set(re.findall(r"Conda environment (?:\S*/)?([\w.-]+\.yaml) will be created", log)))
+        report(res.returncode == 0 and "picrust2.yaml" not in created,
+               f"prism Nanopore-only demo run: environments built = {', '.join(created) or 'none'}")
+
+
+def check_active_targets_copies():
+    copies = {pid: open(os.path.join(ROOT, "pipelines", pid, "workflow", "active_targets.smk")).read()
+              for pid in sorted(p["id"] for p in pipelines.list_pipelines())}
+    report(len(set(copies.values())) == 1, f"workflow/active_targets.smk identical in {', '.join(copies)}")
 
 
 def check_gtdbtk_catalog():
@@ -213,6 +320,13 @@ def main() -> int:
     print("Configuration written by the app (Launch screen vs command line):")
     for p in sorted(pipelines.list_pipelines(), key=lambda p: p["id"]):
         check_pipeline(p["id"], dryrun)
+    if "--each-tool" in sys.argv:
+        print("Each default tool switched off alone (conda environments):")
+        for p in sorted(pipelines.list_pipelines(), key=lambda p: p["id"]):
+            check_each_tool_off(p["id"])
+    check_active_targets_copies()
+    if dryrun and os.path.isfile(SNAKEMAKE):
+        check_prism_nanopore_demo()
     print("Validation incidents:")
     check_gtdbtk_catalog()
     check_vibrant_guard()
