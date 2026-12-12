@@ -683,6 +683,20 @@ class _PlotWorkspaceScreenState extends ConsumerState<PlotWorkspaceScreen> {
     if (isMagSummary && runState.finished && runState.succeeded) {
       magRecords = _readDataJson(runState.outDir)?['records'] as List?;
     }
+    // An analysis can finish without drawing anything, on purpose: an index
+    // that does not apply to the input (Good's coverage without singletons),
+    // or a test where nothing passed the threshold. The script says why in
+    // data.json's "note"; without one, say at least that there is no figure,
+    // instead of a bare "Analysis finished." over an empty panel.
+    String? resultNote;
+    if (runState.finished && runState.succeeded) {
+      final note = _readDataJson(runState.outDir)?['note'];
+      if (note is String && note.trim().isNotEmpty) {
+        resultNote = note.trim();
+      } else if (!hasPreview && magRecords == null) {
+        resultNote = ref.t('plots_no_figure');
+      }
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -713,6 +727,27 @@ class _PlotWorkspaceScreenState extends ConsumerState<PlotWorkspaceScreen> {
                 ),
             ],
           ),
+          if (resultNote != null)...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: colors.statusRunningBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, size: 16, color: colors.statusRunning),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: SelectableText(resultNote,
+                        style: TextStyle(fontSize: 12.5, height: 1.45, color: colors.textSecondary)),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (magRecords != null && magRecords.isNotEmpty)...[
             const SizedBox(height: 16),
             MagSummaryTable(records: magRecords),

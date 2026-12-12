@@ -1313,7 +1313,7 @@ async def pipeline_ws(websocket: WebSocket, pid: str):
         pipeline_subscribers.setdefault(pid, [])
         run = runs_store.add_run(pid, pipeline_name, output_dir, config_path, cores, omit_from)
         pipeline_current_run[pid] = run["id"]
-        await _emit(pid, {"type": "log", "text": f"Comando: {' '.join(cmd)}\n\n"})
+        await _emit(pid, {"type": "log", "text": f"Command: {' '.join(cmd)}\n\n"})
         # Tells the client which runs_store history entry this live session
         # corresponds to, so e.g. deleting it from the Results page can clear
         # the "last run" banner instead of leaving it pointing at nothing.
@@ -2120,7 +2120,7 @@ async def run_plot_analysis(analysis_id: str, data: dict):
     plot_finished[run_id] = False
     plot_subscribers.setdefault(run_id, [])
 
-    await _emit_plot(run_id, {"type": "log", "text": f"Comando: {' '.join(cmd)}\n\n"})
+    await _emit_plot(run_id, {"type": "log", "text": f"Command: {' '.join(cmd)}\n\n"})
     plot_tasks[run_id] = asyncio.create_task(_run_plot_task(run_id, cmd, out_dir, plot_run_id=run_id))
     return {"run_id": run_id, "out_dir": out_dir}
 
@@ -2182,7 +2182,7 @@ async def export_plot(run_id: str, data: dict):
 
     run_dir = data.get("run_dir")
     if not run_dir or not os.path.isdir(run_dir):
-        raise HTTPException(status_code=400, detail="run_dir inválido.")
+        raise HTTPException(status_code=400, detail="Invalid run_dir.")
     fmt = data.get("format", "tiff")
     dpi = data.get("dpi", 600)
 

@@ -286,8 +286,8 @@ def main():
         w.writeheader()
         w.writerows(linhas)
 
-    print(f"Catálogo final de MAGs escrito em {args.out} ({len(linhas)} MAGs, "
-          f"{len(samples)} amostras).")
+    print(f"Final MAG catalog written to {args.out} ({len(linhas)} MAGs, "
+          f"{len(samples)} samples).")
 
 
 if __name__ == "__main__":

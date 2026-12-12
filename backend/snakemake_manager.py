@@ -115,4 +115,4 @@ async def install_snakemake() -> dict:
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
             await plugin.wait()  # optional: a run without it falls back to the text log
         return {"success": True}
-    return {"success": False, "error": "Instalação do Snakemake falhou"}
+    return {"success": False, "error": "Snakemake installation failed"}

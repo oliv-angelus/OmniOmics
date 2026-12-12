@@ -97,7 +97,9 @@ if (nrow(sig) == 0) {
   # A real, reportable outcome: nothing responds. Written out rather than
   # drawn, same convention the DE heatmap already uses.
   write_json(list(analysis_id = "differential_abundance_lrt", group_var = group_var,
-                  alpha = alpha, n_tested = nrow(res_df), n_significant = 0, features = list()),
+                  alpha = alpha, n_tested = nrow(res_df), n_significant = 0, features = list(),
+                  note = sprintf("No figure: none of the %d features tested passed adjusted p < %g for %s.",
+                                 nrow(res_df), alpha, group_var)),
              file.path(args$out_dir, "data.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
   saveRDS(res_df, file.path(args$out_dir, "differential_abundance_lrt.rds"))
   log_line("[differential_abundance_lrt] no feature passed padj < %g -- wrote an empty result, no plot", alpha)

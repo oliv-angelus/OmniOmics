@@ -64,8 +64,8 @@ analyses:
       en: "Good's Coverage"
       pt: "Good's Coverage"
     description:
-      en: "Per-sample Good's Coverage (sequencing depth adequacy) as a sorted bar chart, with a reference cutoff line."
-      pt: "Good's Coverage por amostra (adequação da profundidade de sequenciamento) em gráfico de barras ordenado, com linha de referência do limiar."
+      en: "Per-sample Good's Coverage (sequencing depth adequacy) as a sorted bar chart, with a reference cutoff line. Needs singletons: not computed for tables filtered upstream, such as Emu or DADA2 output."
+      pt: "Good's Coverage por amostra (adequação da profundidade de sequenciamento) em gráfico de barras ordenado, com linha de referência do limiar. Depende de singletons: não é calculada em tabelas já filtradas, como a saída do Emu ou do DADA2."
     applies_to: [magma, prism]
     input_shape: phyloseq
     script: analyses/goods_coverage.R
@@ -106,8 +106,8 @@ analyses:
       en: "Alpha Diversity"
       pt: "Alfa Diversidade"
     description:
-      en: "Observed richness, Chao1, ACE, Shannon, Simpson, and Pielou's evenness per sample, grouped and Kruskal-Wallis-tested by a chosen metadata variable."
-      pt: "Riqueza observada, Chao1, ACE, Shannon, Simpson e equitabilidade de Pielou por amostra, agrupados e testados por Kruskal-Wallis segundo uma variável de metadados escolhida."
+      en: "Observed richness, Shannon, Simpson and Pielou's evenness per sample after rarefying to the smallest sample, grouped and Kruskal-Wallis-tested by a chosen metadata variable. Chao1 and ACE are added only when the table has singletons, which tables filtered upstream (Emu, DADA2) do not."
+      pt: "Riqueza observada, Shannon, Simpson e equitabilidade de Pielou por amostra, após rarefação ao tamanho da menor amostra, agrupados e testados por Kruskal-Wallis segundo uma variável de metadados escolhida. Chao1 e ACE entram só quando a tabela tem singletons, o que não acontece em tabelas já filtradas (Emu, DADA2)."
     applies_to: [magma, prism]
     input_shape: phyloseq
     script: analyses/alpha_diversity.R
@@ -132,8 +132,8 @@ analyses:
       en: "Beta Diversity (PCoA)"
       pt: "Beta Diversidade (PCoA)"
     description:
-      en: "Ordination (PCoA by default) of a chosen distance metric between samples, with a PERMANOVA test against a metadata grouping variable."
-      pt: "Ordenação (PCoA por padrão) de uma métrica de distância escolhida entre amostras, com teste PERMANOVA contra uma variável de agrupamento dos metadados."
+      en: "Ordination (PCoA by default) of a chosen distance metric between samples, with a PERMANOVA test against a metadata grouping variable and a test of the homogeneity of group dispersions (betadisper)."
+      pt: "Ordenação (PCoA por padrão) de uma métrica de distância escolhida entre amostras, com teste PERMANOVA contra uma variável de agrupamento dos metadados e teste de homogeneidade das dispersões dos grupos (betadisper)."
     applies_to: [magma, prism]
     input_shape: phyloseq
     script: analyses/beta_diversity.R

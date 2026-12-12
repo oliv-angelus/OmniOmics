@@ -161,7 +161,9 @@ if (nrow(sigtab) == 0) {
   log_line("[differential_abundance_deseq2] no biomarkers passed padj < %g & |log2FC| > %g -- writing an empty result, no plot", alpha, min_lfc)
   write_json(
     list(analysis_id = "differential_abundance_deseq2", group_var = group_var, reference_group = reference_group,
-         comparison_level = nivel_teste, n_biomarkers = 0, biomarkers = list()),
+         comparison_level = nivel_teste, n_biomarkers = 0, biomarkers = list(),
+         note = sprintf("No figure: no taxon passed adjusted p < %g and |log2 fold change| > %g between %s and %s.",
+                        alpha, min_lfc, nivel_teste, reference_group)),
     file.path(args$out_dir, "data.json"), auto_unbox = TRUE, pretty = TRUE, na = "null"
   )
   saveRDS(list(full_results = res_tab), file.path(args$out_dir, "differential_abundance_deseq2.rds"))

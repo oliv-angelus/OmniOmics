@@ -77,6 +77,11 @@ def subprocess_env() -> dict:
     for key in list(env):
         if key.startswith("RENV_"):
             env.pop(key, None)
+    # Tool messages in English whatever the desktop language: R, coreutils and
+    # other gettext programs otherwise print "Erro:"/"Execução interrompida" on
+    # a Portuguese system, inside logs the English interface shows as they are.
+    # LANGUAGE changes message catalogs only, not number or date formats.
+    env["LANGUAGE"] = "en"
     return env
 
 

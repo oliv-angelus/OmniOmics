@@ -98,4 +98,4 @@ async def install_conda(install_path: str, distribution: str = "miniforge") -> d
         save_settings({"conda_path": conda_bin})
         return {"success": True, "path": conda_bin}
 
-    return {"success": False, "error": "Instalação falhou"}
+    return {"success": False, "error": "Installation failed"}
